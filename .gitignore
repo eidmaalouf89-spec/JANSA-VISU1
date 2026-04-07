@@ -1,0 +1,26 @@
+# Output folders
+REPORTING_S*/
+
+# Input ZIPs (may contain sensitive GED data)
+*.zip
+
+# Old viewer files (replaced by Flask SPA)
+viewer_*.html
+viewer_renderer.py
+
+# PyInstaller
+dist/
+build/
+*.spec
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db

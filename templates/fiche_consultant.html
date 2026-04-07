@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ consultant.display_name }} — Bilan Visa P17&CO T2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --ct:#1a1a1a;--cs:#6b6b6b;--ct3:#999;
+  --bg:#fff;--bg2:#f5f4f0;
+  --bd:rgba(0,0,0,0.12);--bdp:rgba(0,0,0,0.3);
+  --rm:8px;
+  --fs:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --ct:#e8e8e8;--cs:#a0a0a0;--ct3:#707070;
+    --bg:#1e1e1e;--bg2:#2a2a2a;
+    --bd:rgba(255,255,255,0.12);--bdp:rgba(255,255,255,0.3)
+  }
+}
+@page { size: A3 portrait; margin: 10mm }
+@media print {
+  body { margin: 0; padding: 6px; background: #fff !important; }
+  .f { max-width: 100%; }
+  .no-print { display: none !important; }
+  canvas { animation: none !important; }
+  .grid2 { display: grid; grid-template-columns: 5fr 3fr; }
+}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ct);font-family:var(--fs)}
+.f{max-width:960px;margin:0 auto;font-size:11px}
+.f table{border-collapse:collapse;width:100%;font-size:10px}
+.f th,.f td{padding:2px 4px;border:0.5px solid var(--bd)}
+.f th{background:var(--bg2);font-weight:500;color:var(--cs);font-size:9px}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.p{color:var(--ct3);font-size:8.5px}
+.bt{font-size:12px;font-weight:500;color:var(--ct);margin:20px 0 5px;padding:3px 0;border-bottom:2px solid #185FA5}
+.hi{font-weight:500;background:#E6F1FB}
+.ob{display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:10px;font-size:9px;font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:500}
+.grid2{display:grid;grid-template-columns:5fr 3fr;gap:16px}
+</style>
+</head>
+<body>
+<div class="f">
+
+{# ── HEADER ── #}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;border-bottom:3px solid #185FA5;padding-bottom:6px">
+  <div>
+    <p style="font-size:9px;color:var(--ct3);margin:0;letter-spacing:.5px">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
+    <p style="font-size:18px;font-weight:500;margin:2px 0 0">{{ consultant.display_name }}</p>
+    <p style="font-size:11px;color:var(--cs);margin:1px 0 0">
+      {{ consultant.role }} —
+      {% if consultant.merge_key %}Source GED AxeoBIM + Rapports PDF{% else %}Source GED AxeoBIM{% endif %}
+      — S{{ header.week_num }} {{ header.data_date_str }}
+    </p>
+  </div>
+  <div style="text-align:right">
+    <p style="font-size:9px;color:var(--ct3);margin:0">Documents soumis</p>
+    <p style="font-size:26px;font-weight:500;margin:0;color:#185FA5">{{ "{:,}".format(header.total).replace(",", "\u202f") }}</p>
+  </div>
+</div>
+
+{# ── HEADER METRICS ROW ── #}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+  <div>
+    <p style="font-size:10px;font-weight:500;color:var(--cs);margin:0 0 4px">
+      {% if consultant.merge_key %}Avis rendus (après fusion rapports PDF){% else %}Avis rendus{% endif %}
+    </p>
+    <div style="display:flex;gap:4px;text-align:center">
+      {# S1: VSO or FAV #}
+      <div style="flex:{{ header.s1_count }};background:#E1F5EE;border-radius:5px;padding:6px 1px">
+        <div style="font-size:16px;font-weight:500;color:#085041">{{ header.s1_count }}</div>
+        <div style="font-size:8px;color:#0F6E56">{{ header.s1 }} {{ header.s1_pct }}%</div>
+      </div>
+      {# S2: VAO or SUS #}
+      <div style="flex:{{ header.s2_count }};background:#FAEEDA;border-radius:5px;padding:6px 1px">
+        <div style="font-size:16px;font-weight:500;color:#633806">{{ header.s2_count }}</div>
+        <div style="font-size:8px;color:#854F0B">{{ header.s2 }} {{ header.s2_pct }}%</div>
+      </div>
+      {# S3: REF or DEF #}
+      <div style="flex:{{ header.s3_count }};background:#FCEBEB;border-radius:5px;padding:6px 1px">
+        <div style="font-size:16px;font-weight:500;color:#791F1F">{{ header.s3_count }}</div>
+        <div style="font-size:8px;color:#A32D2D">{{ header.s3 }} {{ header.s3_pct }}%</div>
+      </div>
+      {# HM — only if non-zero #}
+      {% if header.hm_count > 0 %}
+      <div style="flex:{{ header.hm_count }};background:var(--bg2);border-radius:5px;padding:6px 1px">
+        <div style="font-size:16px;font-weight:500">{{ header.hm_count }}</div>
+        <div style="font-size:8px;color:var(--cs)">HM {{ header.hm_pct }}%</div>
+      </div>
+      {% endif %}
+    </div>
+    {# Non-saisi GED badge — only for 4 special consultants #}
+    {% if consultant.merge_key and header.badge %}
+    <div style="margin-top:6px;display:flex;align-items:center;gap:8px">
+      <span class="badge" style="background:{{ header.badge.bg }};color:{{ header.badge.text }}">
+        {{ header.badge.emoji }} Non saisi GED : {{ header.non_saisi_pct }}%
+      </span>
+      <span style="font-size:9px;color:var(--cs)">{{ header.merged_count }} avis issus des rapports PDF, pas encore dans AxeoBIM</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <p style="font-size:10px;font-weight:500;color:var(--cs);margin:0 0 4px">
+      En attente : <span style="font-size:15px;font-weight:500;color:#185FA5">{{ "{:,}".format(header.open_count).replace(",", "\u202f") }}</span>
+    </p>
+    <div style="display:flex;border-radius:5px;overflow:hidden;height:24px;margin:4px 0">
+      {% if header.open_ok > 0 %}
+      <div style="flex:{{ header.open_ok }};background:#5DCAA5;display:flex;align-items:center;justify-content:center;color:#04342C;font-size:9px;font-weight:500">
+        {{ header.open_ok }} ok
+      </div>
+      {% endif %}
+      {% if header.open_late > 0 %}
+      <div style="flex:{{ header.open_late }};background:#F09595;display:flex;align-items:center;justify-content:center;color:#501313;font-size:9px;font-weight:500">
+        {{ header.open_late }} en retard
+      </div>
+      {% endif %}
+      {% if header.open_ok == 0 and header.open_late == 0 %}
+      <div style="flex:1;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--ct3);font-size:9px">—</div>
+      {% endif %}
+    </div>
+    {% if header.open_count > 0 %}
+    <p style="font-size:9px;color:var(--ct3);margin:2px 0 0">
+      {{ header.open_pct }}% des documents n'ont pas encore reçu d'avis
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+{# ── BLOC 1 — MONTHLY TABLE ── #}
+<p class="bt">Bloc 1 — Activité mensuelle
+  {% if is_bc %}(FAV / SUS / DEF){% endif %}
+</p>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+  <th rowspan="2">Mois</th>
+  <th colspan="2">Nvx docs</th>
+  <th colspan="2" style="color:#085041">{{ bloc1_s1 }}</th>
+  <th colspan="2" style="color:#633806">{{ bloc1_s2 }}</th>
+  <th colspan="2" style="color:#791F1F">{{ bloc1_s3 }}</th>
+  <th colspan="2">HM</th>
+  <th colspan="2" style="color:#085041">Ouv. OK</th>
+  <th colspan="2" style="color:#A32D2D">Ouv. retard</th>
+  <th>🎯</th>
+</tr>
+<tr>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th class="r">n</th><th class="r p">%</th>
+  <th></th>
+</tr>
+</thead>
+<tbody>
+{% for row in bloc1 %}
+<tr {% if row.is_current %}class="hi"{% endif %}>
+  <td>{{ row.label }}</td>
+  <td class="r">{{ row.nvx }}</td>
+  <td class="r p">{% if row.nvx_pct is none %}—{% else %}{{ row.nvx_pct }}{% endif %}</td>
+  <td class="r">{{ row.s1 }}</td>
+  <td class="r p">{% if row.s1_pct is none %}—{% else %}{{ row.s1_pct }}{% endif %}</td>
+  <td class="r">{{ row.s2 }}</td>
+  <td class="r p">{% if row.s2_pct is none %}—{% else %}{{ row.s2_pct }}{% endif %}</td>
+  <td class="r">{{ row.s3 }}</td>
+  <td class="r p">{% if row.s3_pct is none %}—{% else %}{{ row.s3_pct }}{% endif %}</td>
+  <td class="r">{{ row.hm }}</td>
+  <td class="r p">{% if row.hm_pct is none %}—{% else %}{{ row.hm_pct }}{% endif %}</td>
+  <td class="r">{{ row.open_ok }}</td>
+  <td class="r p">{% if row.open_ok_pct is none %}—{% else %}{{ row.open_ok_pct }}{% endif %}</td>
+  <td class="r">{{ row.open_late }}</td>
+  <td class="r p">{% if row.open_late_pct is none %}—{% else %}{{ row.open_late_pct }}{% endif %}</td>
+  <td style="text-align:center">{{ row.emoji }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{# ── BLOC 2 — CUMULATIVE CHART ── #}
+<p class="bt">Bloc 2 — Évolution cumulative des visas</p>
+<div style="position:relative;height:220px;margin-bottom:20px">
+  <canvas id="cc"></canvas>
+</div>
+
+{# ── BLOC 3 — PER-LOT ── #}
+<p class="bt">Bloc 3 — Performance par lot</p>
+<div class="grid2">
+
+  {# LEFT: Table #}
+  <div style="overflow-x:auto">
+  <table>
+  <thead>
+  <tr>
+    <th>LOT</th>
+    <th class="r">Tot</th>
+    <th class="r" style="color:#085041">{{ bloc3.s1 }}</th>
+    <th class="r" style="color:#633806">{{ bloc3.s2 }}</th>
+    <th class="r" style="color:#791F1F">{{ bloc3.s3 }}</th>
+    <th class="r">HM</th>
+    <th>Ouverts</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for lot in bloc3.lots %}
+  <tr>
+    <td>{{ lot.name }}</td>
+    <td class="r">{{ lot.total }}</td>
+    <td class="r">{{ lot[bloc3.s1] }}</td>
+    <td class="r">{{ lot[bloc3.s2] }}</td>
+    <td class="r">{{ lot[bloc3.s3] }}</td>
+    <td class="r">{{ lot.HM }}</td>
+    <td>
+      {% set ok = lot.open_ok %}
+      {% set lt = lot.open_late %}
+      {% if ok == 0 and lt == 0 %}
+        <span style="color:var(--ct3);font-size:9px">—</span>
+      {% else %}
+        {% if ok > 0 %}<span class="ob" style="background:#E1F5EE;color:#085041">{{ ok }}</span>{% endif %}
+        {% if lt > 0 %}<span class="ob" style="background:#FCEBEB;color:#791F1F">{{ lt }}</span>{% endif %}
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  {# Total row #}
+  <tr style="font-weight:500;border-top:2px solid var(--bdp)">
+    <td>TOTAL</td>
+    <td class="r">{{ bloc3.total_row.total }}</td>
+    <td class="r">{{ bloc3.total_row[bloc3.s1] }}</td>
+    <td class="r">{{ bloc3.total_row[bloc3.s2] }}</td>
+    <td class="r">{{ bloc3.total_row[bloc3.s3] }}</td>
+    <td class="r">{{ bloc3.total_row.HM }}</td>
+    <td>
+      {% if bloc3.total_row.open_ok > 0 %}<span class="ob" style="background:#E1F5EE;color:#085041">{{ bloc3.total_row.open_ok }}</span>{% endif %}
+      {% if bloc3.total_row.open_late > 0 %}<span class="ob" style="background:#FCEBEB;color:#791F1F">{{ bloc3.total_row.open_late }}</span>{% endif %}
+    </td>
+  </tr>
+  </tbody>
+  </table>
+  </div>
+
+  {# RIGHT: Infographics #}
+  <div>
+    {# Panel 1 — Health bars #}
+    <p style="font-size:10px;font-weight:500;color:var(--cs);margin:0 0 8px">Santé par lot</p>
+    <div id="hc" style="display:flex;flex-direction:column;gap:4px"></div>
+
+    {# Panel 2 — Donut #}
+    <div style="margin-top:14px;padding:10px;background:var(--bg2);border-radius:var(--rm)">
+      <p style="font-size:10px;font-weight:500;margin:0 0 6px;color:var(--cs)">{{ bloc3.donut_total }} en attente</p>
+      {% set circumference = 490 %}
+      {% set late_dash = (bloc3.donut_late / bloc3.donut_total * circumference)|round|int if bloc3.donut_total > 0 else 0 %}
+      {% set ok_dash = (bloc3.donut_ok / bloc3.donut_total * circumference)|round|int if bloc3.donut_total > 0 else 0 %}
+      <svg viewBox="0 0 200 200" style="width:120px;display:block;margin:0 auto">
+        <circle cx="100" cy="100" r="78" fill="none" stroke="var(--bd)" stroke-width="18"/>
+        {% if bloc3.donut_late > 0 %}
+        <circle cx="100" cy="100" r="78" fill="none" stroke="#F09595" stroke-width="18"
+          stroke-dasharray="{{ late_dash }} {{ circumference }}"
+          stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+        {% endif %}
+        {% if bloc3.donut_ok > 0 %}
+        <circle cx="100" cy="100" r="78" fill="none" stroke="#5DCAA5" stroke-width="18"
+          stroke-dasharray="{{ ok_dash }} {{ circumference }}"
+          stroke-dashoffset="-{{ late_dash }}" transform="rotate(-90 100 100)"/>
+        {% endif %}
+        <text x="100" y="96" text-anchor="middle" style="font-size:20px;font-weight:500;fill:var(--ct)">{{ bloc3.donut_total }}</text>
+        <text x="100" y="112" text-anchor="middle" style="font-size:9px;fill:var(--cs)">en attente</text>
+      </svg>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:4px;font-size:9px">
+        <span style="color:#A32D2D">{{ bloc3.donut_late }} retard</span>
+        <span style="color:#0F6E56">{{ bloc3.donut_ok }} ok</span>
+      </div>
+    </div>
+
+    {# Panel 3 — Critical lots #}
+    {% if bloc3.critical_lots %}
+    <div style="margin-top:10px;padding:10px;background:var(--bg2);border-radius:var(--rm)">
+      <p style="font-size:10px;font-weight:500;margin:0 0 6px;color:var(--cs)">🔥 Lots critiques (ouverts en retard)</p>
+      <div id="crit"></div>
+    </div>
+    {% endif %}
+
+    {# Panel 4 — Refus rate #}
+    {% if bloc3.refus_lots %}
+    <div style="margin-top:10px;padding:10px;background:var(--bg2);border-radius:var(--rm)">
+      <p style="font-size:10px;font-weight:500;margin:0 0 6px;color:var(--cs)">📊 Taux de refus{{ "/DEF" if is_bc }} (top 5)</p>
+      <div id="refr"></div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>{# end grid2 #}
+
+</div>{# end .f #}
+
+<script>
+{# ── BLOC 2 CHART ── #}
+(function() {
+  var labels  = {{ bloc2.labels | tojson }};
+  var totals  = {{ bloc2.totals | tojson }};
+  var s1_data = {{ bloc2.s1_series | tojson }};
+  var s2_data = {{ bloc2.s2_series | tojson }};
+  var s3_data = {{ bloc2.s3_series | tojson }};
+  var hm_data = {{ bloc2.hm_series | tojson }};
+  var op_data = {{ bloc2.open_series | tojson }};
+  var datasets = [
+    {label:'{{ bloc2.s1 }}',data:s1_data,backgroundColor:'#5DCAA5',stack:'v',order:2},
+    {label:'{{ bloc2.s2 }}',data:s2_data,backgroundColor:'#EF9F27',stack:'v',order:2},
+    {label:'{{ bloc2.s3 }}',data:s3_data,backgroundColor:'#F09595',stack:'v',order:2},
+    {% if bloc2.has_hm %}{label:'HM',data:hm_data,backgroundColor:'#D3D1C7',stack:'v',order:2},{% endif %}
+    {label:'En attente',data:op_data,backgroundColor:'#B5D4F4',stack:'v',order:2},
+    {label:'Total',data:totals,type:'line',borderColor:'#185FA5',borderWidth:2.5,
+     pointRadius:3,pointBackgroundColor:'#185FA5',fill:false,order:1,stack:''}
+  ];
+  new Chart(document.getElementById('cc'), {
+    type: 'bar',
+    data: {labels: labels, datasets: datasets},
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: {legend: {display: false}},
+      scales: {
+        x: {stacked: true, ticks: {font:{size:10}, autoSkip: false, maxRotation: 45}, grid: {display: false}},
+        y: {stacked: true, beginAtZero: true, ticks: {font:{size:10}}, grid: {color: 'rgba(0,0,0,0.05)'}}
+      }
+    }
+  });
+})();
+
+{# ── HEALTH BARS ── #}
+(function() {
+  var lots = {{ bloc3_lots_json | safe }};
+  var hc = document.getElementById('hc');
+  if (!hc) return;
+  var s1='{{ bloc3.s1 }}', s2='{{ bloc3.s2 }}', s3='{{ bloc3.s3 }}';
+  lots.forEach(function(l) {
+    var resp = l[s1] + l[s2] + l[s3];
+    var rp = resp > 0 ? Math.round(l[s3] / resp * 100) : 0;
+    var em = rp > 20 ? '🔴' : rp > 10 ? '🟡' : resp === 0 ? '⚪' : '🟢';
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:10px';
+    var v1 = Math.round(l[s1]/l.total*100);
+    var v2 = Math.round(l[s2]/l.total*100);
+    var v3 = Math.round(l[s3]/l.total*100);
+    var vh = Math.round(l.HM/l.total*100);
+    var vo = Math.round((l.open_ok+l.open_late)/l.total*100);
+    d.innerHTML = '<span style="font-size:12px">'+em+'</span>'
+      +'<span style="width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">'+l.name+'</span>'
+      +'<div style="flex:1;background:var(--bd);border-radius:2px;height:12px;overflow:hidden;display:flex">'
+      +'<div style="width:'+v1+'%;background:#5DCAA5"></div>'
+      +'<div style="width:'+v2+'%;background:#EF9F27"></div>'
+      +'<div style="width:'+v3+'%;background:#F09595"></div>'
+      +'<div style="width:'+vh+'%;background:#D3D1C7"></div>'
+      +'<div style="width:'+vo+'%;background:#B5D4F4"></div>'
+      +'</div>'
+      +'<span style="min-width:22px;text-align:right;color:var(--ct3);font-size:9px">'+l.total+'</span>';
+    hc.appendChild(d);
+  });
+})();
+
+{# ── CRITICAL LOTS ── #}
+(function() {
+  var crit = {{ bloc3_critical_json | safe }};
+  var el = document.getElementById('crit');
+  if (!el || !crit.length) return;
+  var mx = crit[0].open_late;
+  crit.forEach(function(c) {
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:10px;margin-bottom:3px';
+    d.innerHTML = '<span style="width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+c.name+'</span>'
+      +'<div style="flex:1;background:var(--bd);border-radius:2px;height:10px;overflow:hidden">'
+      +'<div style="width:'+Math.round(c.open_late/mx*100)+'%;height:100%;background:#F09595;border-radius:2px"></div>'
+      +'</div>'
+      +'<span style="min-width:18px;text-align:right;font-weight:500;color:#791F1F">'+c.open_late+'</span>';
+    el.appendChild(d);
+  });
+})();
+
+{# ── REFUS RATE ── #}
+(function() {
+  var refs = {{ bloc3_refus_json | safe }};
+  var el = document.getElementById('refr');
+  if (!el || !refs.length) return;
+  refs.forEach(function(c) {
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:10px;margin-bottom:3px';
+    d.innerHTML = '<span style="width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+c.name+'</span>'
+      +'<div style="flex:1;background:var(--bd);border-radius:2px;height:10px;overflow:hidden">'
+      +'<div style="width:'+c.pct+'%;height:100%;background:#E24B4A;border-radius:2px"></div>'
+      +'</div>'
+      +'<span style="min-width:28px;text-align:right;font-weight:500;color:#791F1F">'+c.pct+'%</span>';
+    el.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>

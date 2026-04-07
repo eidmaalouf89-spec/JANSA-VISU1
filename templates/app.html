@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JANSA — Bilan Visa P17&CO T2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-d:#0C447C;
+  --teal:#5DCAA5;--teal-bg:#E1F5EE;--teal-d:#085041;
+  --amber:#EF9F27;--amber-bg:#FAEEDA;--amber-d:#633806;
+  --red:#F09595;--red-bg:#FCEBEB;--red-d:#791F1F;
+  --gray:#D3D1C7;--gray-bg:#F1EFE8;--gray-d:#444441;
+  --open:#B5D4F4;--open-bg:#E6F1FB;--open-d:#0C447C;
+  --bg:#f5f4f0;--surf:#fff;--bdr:rgba(0,0,0,0.10);
+  --txt:#1a1a1a;--muted:#6b6b6b;--hint:#999;
+  --r:8px;--rl:12px
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;flex-direction:column}
+
+/* TOP BAR */
+.topbar{height:46px;background:var(--surf);border-bottom:1.5px solid var(--bdr);display:flex;align-items:center;gap:10px;padding:0 18px;position:sticky;top:0;z-index:200;flex-shrink:0}
+.tb-logo{font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.2px;white-space:nowrap}
+.tb-badge{font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--blue-bg);color:var(--blue-d);white-space:nowrap}
+.tb-stats{font-size:11px;color:var(--muted)}
+.tb-stats strong{color:var(--blue);font-weight:600}
+.tb-sp{flex:1}
+.tb-btn{font-size:12px;font-weight:500;padding:5px 12px;border-radius:6px;border:none;cursor:pointer;white-space:nowrap;transition:background .15s}
+.btn-home{background:var(--bg);color:var(--blue);border:1px solid var(--bdr);display:none}
+.btn-home:hover{background:#e8e7e3}
+.btn-print{background:var(--blue);color:#fff}
+.btn-print:hover{background:var(--blue-d)}
+.btn-printall{background:var(--gray-bg);color:var(--gray-d);border:1px solid var(--bdr)}
+.btn-printall:hover{background:#e0dfd9}
+.sep{width:1px;height:20px;background:var(--bdr);display:none}
+
+/* SCREENS */
+.screen{display:none;flex:1;flex-direction:column}
+.screen.on{display:flex}
+
+/* UPLOAD */
+#s-upload{align-items:center;justify-content:center;padding:40px 20px}
+.ucard{background:var(--surf);border-radius:var(--rl);border:2px dashed rgba(24,95,165,.25);padding:48px 40px;text-align:center;max-width:460px;width:100%;transition:border-color .2s,box-shadow .2s}
+.ucard.drag{border-color:var(--blue);box-shadow:0 0 0 4px rgba(24,95,165,.08)}
+.u-icon{font-size:44px;display:block;margin-bottom:14px}
+.u-title{font-size:19px;font-weight:500;margin-bottom:6px}
+.u-sub{font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.6}
+.u-btn{display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:500;padding:10px 22px;cursor:pointer}
+.u-btn:hover{background:var(--blue-d)}
+#fileinput{display:none}
+.u-hint{font-size:11px;color:var(--hint);margin-top:14px}
+.pbar-wrap{display:none;margin-top:18px}
+.pbar{height:4px;background:var(--bdr);border-radius:99px;overflow:hidden;margin-bottom:7px}
+.pbar-fill{height:100%;background:var(--blue);width:0;transition:width .3s;border-radius:99px}
+.plbl{font-size:12px;color:var(--muted)}
+.errmsg{color:var(--red-d);background:var(--red-bg);border-radius:var(--r);padding:10px 14px;font-size:12px;margin-top:14px;display:none;text-align:left}
+
+/* DASHBOARD */
+#s-dash{padding:20px 20px 32px}
+.dh{margin-bottom:18px}
+.dh-title{font-size:15px;font-weight:500;margin-bottom:2px}
+.dh-sub{font-size:12px;color:var(--muted)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{background:var(--surf);border-radius:var(--rl);padding:14px;border:1px solid rgba(0,0,0,.09);box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;flex-direction:column;gap:5px}
+.card:hover{box-shadow:0 4px 14px rgba(24,95,165,.15);transform:translateY(-2px)}
+.c-role{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.c-name{font-size:13px;font-weight:700;line-height:1.3;min-height:30px}
+.c-total{font-size:24px;font-weight:700;color:var(--blue);line-height:1;margin-top:2px}
+.c-total span{font-size:11px;font-weight:400;color:var(--muted)}
+.c-orow{display:flex;align-items:baseline;gap:4px;margin-top:2px}
+.c-olbl{font-size:11px;color:var(--muted);flex:1}
+.c-on{font-size:12px;font-weight:600;color:var(--blue-d)}
+.c-opct{font-size:11px;color:var(--muted)}
+.c-bar{height:5px;background:#f0efea;border-radius:99px;overflow:hidden;display:flex;margin-top:1px}
+.cb-ok{height:100%;background:var(--teal);flex-shrink:0}
+.cb-lt{height:100%;background:var(--red);flex-shrink:0}
+.c-foot{display:flex;align-items:center;gap:5px;margin-top:3px}
+.hlth{font-size:13px}
+.pill{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px}
+.p-ok{background:var(--teal-bg);color:var(--teal-d)}
+.p-lt{background:var(--red-bg);color:var(--red-d)}
+
+/* FICHE */
+#s-fiche{padding:0;overflow-y:auto}
+.fiche-inner{max-width:960px;margin:0 auto;padding:14px 16px 32px;font-size:11px}
+/* Header */
+.f-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;border-bottom:3px solid var(--blue);padding-bottom:6px}
+.f-hdr-left p{margin:0}
+.f-proj{font-size:9px;color:var(--hint);letter-spacing:.5px}
+.f-name{font-size:18px;font-weight:500;margin:2px 0 0!important}
+.f-role{font-size:11px;color:var(--muted);margin:1px 0 0!important}
+.f-total-n{font-size:26px;font-weight:500;color:var(--blue);margin:0!important}
+.f-total-lbl{font-size:9px;color:var(--hint);margin:0!important}
+/* Status bars */
+.f-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.f-avis-lbl{font-size:10px;font-weight:500;color:var(--muted);margin:0 0 4px}
+.f-bars{display:flex;gap:4px;text-align:center}
+.f-bar-item{border-radius:5px;padding:6px 1px;flex:1}
+.f-bar-n{font-size:15px;font-weight:500}
+.f-bar-sub{font-size:8px}
+.f-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:500;margin-top:6px}
+.f-open-n{font-size:15px;font-weight:500;color:var(--blue)}
+.f-split{display:flex;border-radius:5px;overflow:hidden;height:22px;margin:4px 0}
+.f-split-ok{display:flex;align-items:center;justify-content:center;background:var(--teal);color:#04342C;font-size:9px;font-weight:500}
+.f-split-lt{display:flex;align-items:center;justify-content:center;background:var(--red);color:#501313;font-size:9px;font-weight:500}
+/* Bloc titles */
+.bt{font-size:12px;font-weight:500;margin:18px 0 5px;padding:3px 0;border-bottom:2px solid var(--blue)}
+/* Tables */
+table{border-collapse:collapse;width:100%;font-size:10px}
+th,td{padding:2px 4px;border:0.5px solid rgba(0,0,0,0.12)}
+th{background:#f5f4f0;font-weight:500;color:var(--muted);font-size:9px}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.p{color:var(--hint);font-size:8.5px}
+.hi{font-weight:500;background:var(--blue-bg)}
+/* Pills in table */
+.ob{display:inline-flex;align-items:center;padding:1px 5px;border-radius:10px;font-size:9px;font-weight:500;gap:2px}
+/* Grid */
+.g2{display:grid;grid-template-columns:5fr 3fr;gap:14px;margin-top:4px}
+/* Infographic panels */
+.inf-panel{background:#f5f4f0;border-radius:var(--r);padding:10px;margin-top:10px}
+.inf-title{font-size:10px;font-weight:500;color:var(--muted);margin-bottom:6px}
+/* Chart container */
+.chart-wrap{position:relative;height:200px;margin-bottom:4px}
+
+@media print{
+  @page{size:A3 portrait;margin:10mm}
+  .topbar{display:none}
+  #s-upload,#s-dash{display:none!important}
+  #s-fiche{display:flex!important}
+  .fiche-inner{padding:0}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="tb-logo">P17&amp;CO T2 — BILAN VISA</span>
+  <span class="tb-badge" id="tb-badge" style="display:none"></span>
+  <div class="sep" id="tb-sep"></div>
+  <span class="tb-stats" id="tb-stats" style="display:none"></span>
+  <div class="tb-sp"></div>
+  <button class="tb-btn btn-home" id="btn-home" onclick="showDash()">← Tableau de bord</button>
+  <button class="tb-btn btn-printall" id="btn-pall" style="display:none" onclick="printAll()">🖨 Imprimer tout (A3)</button>
+  <button class="tb-btn btn-print" id="btn-print" style="display:none" onclick="window.print()">🖨 Imprimer cette fiche (A3)</button>
+</div>
+
+<!-- SCREEN 1 — UPLOAD -->
+<div class="screen on" id="s-upload">
+  <div class="ucard" id="dropzone">
+    <span class="u-icon">📦</span>
+    <div class="u-title">Glisser le fichier ZIP ici</div>
+    <div class="u-sub">
+      Fichier produit par le pipeline GrandFichier Updater<br>
+      <code>run_YYYYMMDD_HHMMSS.zip</code>
+    </div>
+    <button class="u-btn" onclick="document.getElementById('fileinput').click()">📂 Choisir un fichier</button>
+    <input type="file" id="fileinput" accept=".zip" onchange="onFile(this.files[0])">
+    <div class="u-hint">ou glisser-déposer le fichier dans cette zone</div>
+    <div class="pbar-wrap" id="pbar-wrap">
+      <div class="pbar"><div class="pbar-fill" id="pbar-fill"></div></div>
+      <div class="plbl" id="plbl">Analyse…</div>
+    </div>
+    <div class="errmsg" id="errmsg"></div>
+  </div>
+</div>
+
+<!-- SCREEN 2 — DASHBOARD -->
+<div class="screen" id="s-dash">
+  <div class="dh">
+    <div class="dh-title" id="dh-title"></div>
+    <div class="dh-sub"  id="dh-sub"></div>
+  </div>
+  <div class="cgrid" id="cgrid"></div>
+</div>
+
+<!-- SCREEN 3 — FICHE -->
+<div class="screen" id="s-fiche">
+  <div class="fiche-inner" id="fiche-inner"></div>
+</div>
+
+<script>
+/* ── DATA ───────────────────────────────────────────────────────────── */
+let DATA = null;
+let _chart = null;
+
+/* ── SCREENS ────────────────────────────────────────────────────────── */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+/* ── UPLOAD FLOW ────────────────────────────────────────────────────── */
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)onFile(f)});
+
+function onFile(file) {
+  if (!file || !file.name.endsWith('.zip')) { showErr('Fichier invalide — sélectionnez un .zip'); return; }
+  uploadZip(file);
+}
+
+async function uploadZip(file) {
+  const pw=document.getElementById('pbar-wrap'), pf=document.getElementById('pbar-fill'),
+        pl=document.getElementById('plbl'), em=document.getElementById('errmsg');
+  em.style.display='none'; pw.style.display='block';
+  pf.style.width='15%'; pl.textContent='Envoi au serveur…';
+  const fd=new FormData(); fd.append('zip',file);
+  try {
+    const r=await fetch('/process',{method:'POST',body:fd});
+    pf.style.width='60%'; pl.textContent='Calcul des indicateurs…';
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||'Erreur serveur');
+    pf.style.width='90%'; pl.textContent='Chargement des fiches…';
+    // fetch full fiche data
+    for(let i=0;i<j.consultants.length;i++){
+      const c=j.consultants[i];
+      const fr=await fetch('/fiche/'+c.slug);
+      const fd2=await fr.json();
+      Object.assign(c,fd2);
+    }
+    pf.style.width='100%'; pl.textContent='Terminé !';
+    DATA = j;
+    setTimeout(()=>renderDash(),300);
+  } catch(e) {
+    pw.style.display='none'; showErr('Erreur : '+e.message);
+  }
+}
+
+function showErr(m){const em=document.getElementById('errmsg');em.textContent=m;em.style.display='block'}
+
+/* ── DASHBOARD ──────────────────────────────────────────────────────── */
+function renderDash() {
+  const {week_num,year,data_date_str,grand_total,grand_open,consultants}=DATA;
+  // topbar
+  const badge=document.getElementById('tb-badge');
+  badge.textContent=`S${String(week_num).padStart(2,'0')} ${year}`;
+  badge.style.display='inline-flex';
+  document.getElementById('tb-sep').style.display='block';
+  const stats=document.getElementById('tb-stats');
+  stats.innerHTML=`<strong>${fmt(grand_total)}</strong> docs — <strong>${fmt(grand_open)}</strong> en attente`;
+  stats.style.display='inline';
+  document.getElementById('btn-home').style.display='none';
+  document.getElementById('btn-print').style.display='none';
+  document.getElementById('btn-pall').style.display='inline-block';
+  // header
+  document.getElementById('dh-title').textContent=`Bilan Visa P17&CO T2 — S${String(week_num).padStart(2,'0')} ${year}`;
+  document.getElementById('dh-sub').textContent=`14 consultants · GED AxeoBIM · ${data_date_str}`;
+  // cards
+  const grid=document.getElementById('cgrid'); grid.innerHTML='';
+  consultants.forEach(c=>{
+    const ok=c.open_ok, lt=c.open_late, pct=c.total>0?Math.round(c.open_count/c.total*100):0;
+    const bOk=c.total>0?(ok/c.total*100).toFixed(1):0;
+    const bLt=c.total>0?(lt/c.total*100).toFixed(1):0;
+    const h=healthEmoji(c.total,lt);
+    const div=document.createElement('div');
+    div.className='card';
+    div.onclick=()=>renderFiche(c.slug);
+    div.innerHTML=`
+      <div class="c-role">${esc(c.role)}</div>
+      <div class="c-name">${esc(c.display_name)}</div>
+      <div class="c-total">${fmt(c.total)}<span> docs</span></div>
+      <div class="c-orow">
+        <span class="c-olbl">En attente</span>
+        <span class="c-on">${fmt(c.open_count)}</span>
+        <span class="c-opct">${pct} %</span>
+      </div>
+      <div class="c-bar">
+        <div class="cb-ok" style="width:${bOk}%"></div>
+        <div class="cb-lt" style="width:${bLt}%"></div>
+      </div>
+      <div class="c-foot">
+        <span class="hlth">${h}</span>
+        <span class="pill p-ok">${fmt(ok)} ok</span>
+        <span class="pill p-lt">${fmt(lt)} retard</span>
+      </div>`;
+    grid.appendChild(div);
+  });
+  show('s-dash');
+}
+
+function showDash() {
+  document.getElementById('btn-home').style.display='none';
+  document.getElementById('btn-print').style.display='none';
+  document.getElementById('btn-pall').style.display='inline-block';
+  if(_chart){_chart.destroy();_chart=null;}
+  show('s-dash');
+}
+
+/* ── FICHE RENDERER ─────────────────────────────────────────────────── */
+function renderFiche(slug) {
+  const c=DATA.consultants.find(x=>x.slug===slug);
+  if(!c) return;
+  if(_chart){_chart.destroy();_chart=null;}
+
+  const h=c, bc=c.is_bc;
+  const s1lbl=bc?'FAV':'VSO', s2lbl=bc?'SUS':'VAO', s3lbl=bc?'DEF':'REF';
+  const col1='#5DCAA5',col2='#EF9F27',col3='#F09595',colH='#D3D1C7',colO='#B5D4F4';
+
+  let html='';
+
+  /* HEADER */
+  html+=`
+  <div class="f-hdr">
+    <div class="f-hdr-left">
+      <p class="f-proj">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
+      <p class="f-name">${esc(c.display_name)}</p>
+      <p class="f-role">${esc(c.role)} — ${c.has_merge?'GED + Rapports PDF':'GED AxeoBIM'} — S${String(c.week_num).padStart(2,'0')} ${c.data_date_str}</p>
+    </div>
+    <div style="text-align:right">
+      <p class="f-total-lbl">Documents soumis</p>
+      <p class="f-total-n">${fmt(c.total)}</p>
+    </div>
+  </div>
+
+  <div class="f-metrics">
+    <div>
+      <p class="f-avis-lbl">${c.has_merge?'Avis rendus (après fusion rapports PDF)':'Avis rendus'}</p>
+      <div class="f-bars">
+        <div class="f-bar-item" style="background:#E1F5EE;flex:${c.s1_count||1}">
+          <div class="f-bar-n" style="color:#085041">${c.s1_count}</div>
+          <div class="f-bar-sub" style="color:#0F6E56">${s1lbl} ${c.s1_pct}%</div>
+        </div>
+        <div class="f-bar-item" style="background:#FAEEDA;flex:${c.s2_count||1}">
+          <div class="f-bar-n" style="color:#633806">${c.s2_count}</div>
+          <div class="f-bar-sub" style="color:#854F0B">${s2lbl} ${c.s2_pct}%</div>
+        </div>
+        <div class="f-bar-item" style="background:#FCEBEB;flex:${c.s3_count||1}">
+          <div class="f-bar-n" style="color:#791F1F">${c.s3_count}</div>
+          <div class="f-bar-sub" style="color:#A32D2D">${s3lbl} ${c.s3_pct}%</div>
+        </div>
+        ${c.hm_count>0?`<div class="f-bar-item" style="background:#F1EFE8;flex:${c.hm_count}">
+          <div class="f-bar-n">${c.hm_count}</div>
+          <div class="f-bar-sub" style="color:#5F5E5A">HM ${c.hm_pct}%</div>
+        </div>`:''}
+      </div>
+      ${c.has_merge&&c.badge?`<div>
+        <span class="f-badge" style="background:${c.badge.bg};color:${c.badge.text}">${c.badge.emoji} Non saisi GED : ${c.non_saisi_pct}%</span>
+        <span style="font-size:9px;color:var(--muted);margin-left:4px">${c.merged_count} avis issus des rapports PDF</span>
+      </div>`:''}
+    </div>
+    <div>
+      <p class="f-avis-lbl">En attente : <span class="f-open-n">${fmt(c.open_count)}</span></p>
+      <div class="f-split">
+        ${c.open_ok>0?`<div class="f-split-ok" style="flex:${c.open_ok}">${c.open_ok} ok</div>`:''}
+        ${c.open_late>0?`<div class="f-split-lt" style="flex:${c.open_late}">${c.open_late} en retard</div>`:''}
+      </div>
+      <p style="font-size:9px;color:var(--hint);margin-top:2px">${c.open_pct}% des documents sans avis</p>
+    </div>
+  </div>`;
+
+  /* BLOC 1 */
+  html+=`<p class="bt">Bloc 1 — Activité mensuelle${bc?' (FAV / SUS / DEF)':''}</p>
+  <div style="overflow-x:auto"><table>
+  <thead><tr>
+    <th rowspan="2">Mois</th>
+    <th colspan="2">Nvx docs</th>
+    <th colspan="2" style="color:#085041">${s1lbl}</th>
+    <th colspan="2" style="color:#633806">${s2lbl}</th>
+    <th colspan="2" style="color:#791F1F">${s3lbl}</th>
+    <th colspan="2">HM</th>
+    <th colspan="2" style="color:#085041">Ouv. OK</th>
+    <th colspan="2" style="color:#A32D2D">Ouv. retard</th>
+    <th>🎯</th>
+  </tr><tr>
+    ${['n','%','n','%','n','%','n','%','n','%','n','%','n','%',''].map(x=>`<th class="${x==='n'?'r':'r p'}">${x}</th>`).join('')}
+  </tr></thead><tbody>`;
+
+  (c.bloc1||[]).forEach(row=>{
+    const p=(v)=>v==null?'—':v;
+    html+=`<tr${row.is_current?' class="hi"':''}>
+      <td>${row.label}</td>
+      <td class="r">${row.nvx}</td><td class="r p">${p(row.nvx_pct)}</td>
+      <td class="r">${row.s1}</td><td class="r p">${p(row.s1_pct)}</td>
+      <td class="r">${row.s2}</td><td class="r p">${p(row.s2_pct)}</td>
+      <td class="r">${row.s3}</td><td class="r p">${p(row.s3_pct)}</td>
+      <td class="r">${row.hm}</td><td class="r p">${p(row.hm_pct)}</td>
+      <td class="r">${row.open_ok}</td><td class="r p">${p(row.open_ok_pct)}</td>
+      <td class="r">${row.open_late}</td><td class="r p">${p(row.open_late_pct)}</td>
+      <td style="text-align:center">${row.emoji}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>`;
+
+  /* BLOC 2 */
+  html+=`<p class="bt">Bloc 2 — Évolution cumulative</p>
+  <div class="chart-wrap"><canvas id="b2chart"></canvas></div>`;
+
+  /* BLOC 3 */
+  const b3=c.bloc3||{};
+  const lots=b3.lots||[];
+  const tr=b3.total_row||{};
+  const s1k=b3.s1,s2k=b3.s2,s3k=b3.s3;
+
+  html+=`<p class="bt">Bloc 3 — Performance par lot</p>
+  <div class="g2">
+    <div style="overflow-x:auto"><table>
+    <thead><tr>
+      <th>LOT</th><th class="r">Tot</th>
+      <th class="r" style="color:#085041">${s1lbl}</th>
+      <th class="r" style="color:#633806">${s2lbl}</th>
+      <th class="r" style="color:#791F1F">${s3lbl}</th>
+      <th class="r">HM</th>
+      <th>Ouverts</th>
+    </tr></thead><tbody>`;
+
+  lots.forEach(lot=>{
+    const ok=lot.open_ok,lt=lot.open_late;
+    const pills=(ok>0?`<span class="ob" style="background:#E1F5EE;color:#085041">${ok}</span> `:'')
+              +(lt>0?`<span class="ob" style="background:#FCEBEB;color:#791F1F">${lt}</span>`:'')
+              ||'<span style="color:var(--hint);font-size:9px">—</span>';
+    html+=`<tr>
+      <td>${esc(lot.name)}</td>
+      <td class="r">${lot.total}</td>
+      <td class="r">${lot.s1||0}</td>
+      <td class="r">${lot.s2||0}</td>
+      <td class="r">${lot.s3||0}</td>
+      <td class="r">${lot.hm||0}</td>
+      <td>${pills}</td>
+    </tr>`;
+  });
+
+  const trPills=(tr.open_ok>0?`<span class="ob" style="background:#E1F5EE;color:#085041">${tr.open_ok}</span> `:'')
+              +(tr.open_late>0?`<span class="ob" style="background:#FCEBEB;color:#791F1F">${tr.open_late}</span>`:'');
+  html+=`<tr style="font-weight:500;border-top:2px solid rgba(0,0,0,0.3)">
+    <td>TOTAL</td><td class="r">${tr.total||0}</td>
+    <td class="r">${tr.s1||0}</td><td class="r">${tr.s2||0}</td>
+    <td class="r">${tr.s3||0}</td><td class="r">${tr.hm||0}</td>
+    <td>${trPills}</td>
+  </tr></tbody></table></div>
+
+  <div>
+    <!-- Health bars -->
+    <p style="font-size:10px;font-weight:500;color:var(--muted);margin-bottom:6px">Santé par lot</p>
+    <div id="hlth-bars" style="display:flex;flex-direction:column;gap:3px"></div>
+    <!-- Donut -->
+    <div class="inf-panel" style="margin-top:12px">
+      <div class="inf-title">${fmt(b3.donut_total||0)} en attente</div>
+      <svg id="donut-svg" viewBox="0 0 200 200" style="width:110px;display:block;margin:0 auto"></svg>
+      <div style="display:flex;justify-content:center;gap:10px;font-size:9px;margin-top:4px">
+        <span style="color:#A32D2D">${b3.donut_late||0} retard</span>
+        <span style="color:#0F6E56">${b3.donut_ok||0} ok</span>
+      </div>
+    </div>
+    <!-- Critical lots -->
+    <div class="inf-panel">
+      <div class="inf-title">🔥 Lots critiques</div>
+      <div id="crit-bars" style="display:flex;flex-direction:column;gap:3px"></div>
+    </div>
+    <!-- Refus rate -->
+    <div class="inf-panel">
+      <div class="inf-title">📊 Taux de refus${bc?'/DEF':''} (top 5)</div>
+      <div id="ref-bars" style="display:flex;flex-direction:column;gap:3px"></div>
+    </div>
+  </div></div>`;
+
+  /* INJECT */
+  document.getElementById('fiche-inner').innerHTML=html;
+
+  /* CHART.JS BLOC 2 */
+  const b2=c.bloc2||{};
+  const ctx=document.getElementById('b2chart');
+  if(ctx&&b2.labels){
+    _chart=new Chart(ctx,{type:'bar',data:{labels:b2.labels,datasets:[
+      {label:s1lbl,data:b2.s1_series,backgroundColor:col1,stack:'v',order:2},
+      {label:s2lbl,data:b2.s2_series,backgroundColor:col2,stack:'v',order:2},
+      {label:s3lbl,data:b2.s3_series,backgroundColor:col3,stack:'v',order:2},
+      ...(b2.has_hm?[{label:'HM',data:b2.hm_series,backgroundColor:colH,stack:'v',order:2}]:[]),
+      {label:'En attente',data:b2.open_series,backgroundColor:colO,stack:'v',order:2},
+      {label:'Total',data:b2.totals,type:'line',borderColor:'#185FA5',borderWidth:2.5,
+       pointRadius:3,pointBackgroundColor:'#185FA5',fill:false,order:1,stack:''}
+    ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{stacked:true,ticks:{font:{size:10},maxRotation:45},grid:{display:false}},
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}}
+      }}});
+  }
+
+  /* HEALTH BARS */
+  const hlth=document.getElementById('hlth-bars');
+  (b3.health_lots||[]).forEach(lot=>{
+    const resp=(lot.s1||0)+(lot.s2||0)+(lot.s3||0);
+    const rp=resp>0?Math.round((lot.s3||0)/resp*100):0;
+    const em=rp>20?'🔴':rp>10?'🟡':resp===0?'⚪':'🟢';
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:4px;font-size:10px';
+    const v1=lot.total>0?Math.round((lot.s1||0)/lot.total*100):0;
+    const v2=lot.total>0?Math.round((lot.s2||0)/lot.total*100):0;
+    const v3=lot.total>0?Math.round((lot.s3||0)/lot.total*100):0;
+    const vH=lot.total>0?Math.round((lot.hm||0)/lot.total*100):0;
+    const vO=lot.total>0?Math.round(((lot.open_ok||0)+(lot.open_late||0))/lot.total*100):0;
+    d.innerHTML=`<span style="font-size:12px">${em}</span>
+      <span style="width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">${esc(lot.name)}</span>
+      <div style="flex:1;background:rgba(0,0,0,0.10);border-radius:2px;height:11px;overflow:hidden;display:flex">
+        <div style="width:${v1}%;background:#5DCAA5"></div>
+        <div style="width:${v2}%;background:#EF9F27"></div>
+        <div style="width:${v3}%;background:#F09595"></div>
+        <div style="width:${vH}%;background:#D3D1C7"></div>
+        <div style="width:${vO}%;background:#B5D4F4"></div>
+      </div>
+      <span style="min-width:22px;text-align:right;color:var(--hint);font-size:9px">${lot.total}</span>`;
+    hlth.appendChild(d);
+  });
+
+  /* DONUT */
+  const dsvg=document.getElementById('donut-svg');
+  const tot=b3.donut_total||0;
+  const circ=490;
+  const lateDash=tot>0?Math.round((b3.donut_late||0)/tot*circ):0;
+  const okDash=tot>0?Math.round((b3.donut_ok||0)/tot*circ):0;
+  dsvg.innerHTML=`
+    <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(0,0,0,0.10)" stroke-width="18"/>
+    ${lateDash>0?`<circle cx="100" cy="100" r="78" fill="none" stroke="#F09595" stroke-width="18"
+      stroke-dasharray="${lateDash} ${circ}" transform="rotate(-90 100 100)"/>`:''}
+    ${okDash>0?`<circle cx="100" cy="100" r="78" fill="none" stroke="#5DCAA5" stroke-width="18"
+      stroke-dasharray="${okDash} ${circ}" stroke-dashoffset="-${lateDash}" transform="rotate(-90 100 100)"/>`:''}
+    <text x="100" y="96" text-anchor="middle" style="font-size:20px;font-weight:500;fill:#1a1a1a">${tot}</text>
+    <text x="100" y="112" text-anchor="middle" style="font-size:9px;fill:#6b6b6b">en attente</text>`;
+
+  /* CRITICAL LOTS */
+  const crit=document.getElementById('crit-bars');
+  const critLots=b3.critical_lots||[];
+  const mx=critLots[0]?.open_late||1;
+  critLots.forEach(l=>{
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:4px;font-size:10px;margin-bottom:2px';
+    d.innerHTML=`<span style="width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.name)}</span>
+      <div style="flex:1;background:rgba(0,0,0,0.10);border-radius:2px;height:10px;overflow:hidden">
+        <div style="width:${Math.round((l.open_late||0)/mx*100)}%;height:100%;background:#F09595;border-radius:2px"></div>
+      </div>
+      <span style="min-width:18px;text-align:right;font-weight:500;color:#791F1F">${l.open_late||0}</span>`;
+    crit.appendChild(d);
+  });
+
+  /* REFUS BARS */
+  const refEl=document.getElementById('ref-bars');
+  (b3.refus_lots||[]).forEach(r=>{
+    const d=document.createElement('div');
+    d.style.cssText='display:flex;align-items:center;gap:4px;font-size:10px;margin-bottom:2px';
+    d.innerHTML=`<span style="width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</span>
+      <div style="flex:1;background:rgba(0,0,0,0.10);border-radius:2px;height:10px;overflow:hidden">
+        <div style="width:${Math.min(r.pct,100)}%;height:100%;background:#E24B4A;border-radius:2px"></div>
+      </div>
+      <span style="min-width:28px;text-align:right;font-weight:500;color:#791F1F">${r.pct}%</span>`;
+    refEl.appendChild(d);
+  });
+
+  /* Top bar for fiche */
+  document.getElementById('btn-home').style.display='inline-block';
+  document.getElementById('btn-print').style.display='inline-block';
+  document.getElementById('btn-pall').style.display='inline-block';
+  show('s-fiche');
+  document.getElementById('s-fiche').scrollTop=0;
+}
+
+/* ── PRINT ALL ──────────────────────────────────────────────────────── */
+function printAll() {
+  window.open('/print-all','_blank') || alert('Autorisez les popups pour imprimer toutes les fiches.');
+}
+
+/* ── UTILS ──────────────────────────────────────────────────────────── */
+function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function healthEmoji(total,late){
+  if(!total)return'⚪';const p=late/total*100;
+  return p<5?'🟢':p<=15?'🟡':'🔴';
+}
+
+/* ── SERVER-CONNECTED MODE ──────────────────────────────────────────── */
+// Upload triggers fetch('/process'), then fetch('/fiche/<slug>') per consultant
+</script>
+</body>
+</html>
