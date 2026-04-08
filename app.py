@@ -75,6 +75,42 @@ def process():
         all_rows = read_ged_rows(ged_path)
         lot_sheets, rapports = read_gf(gf_path)
 
+        # ── PASS 1: Normalize / merge status for every row in all_rows ────────
+        # Mutates row["status"] in-place so that all_rows reflects post-merge
+        # statuses before we build the document-mission index for the MOEX filter.
+        from collections import defaultdict
+        for consultant in CONSULTANTS:
+            c_missions = set(consultant.missions)
+            c_rows = [r for r in all_rows if r.get('mission') in c_missions]
+            if consultant.merge_key and consultant.merge_key in rapports:
+                merge_rapport(c_rows, rapports[consultant.merge_key], consultant.is_bureau_controle)
+            else:
+                apply_normalisation_only(c_rows, consultant.is_bureau_controle)
+
+        # ── Build document-mission index (uses post-merge statuses) ───────────
+        # Maps (numero_normalized, indice) → list of statuses across ALL missions.
+        doc_missions = defaultdict(list)
+        for row in all_rows:
+            num = (row.get("numero") or "").strip().lstrip("0") or "0"
+            ind = (row.get("indice") or "").strip()
+            doc_missions[(num, ind)].append(row.get("status", "EN_ATTENTE"))
+
+        # ── MOEX actionability filter ─────────────────────────────────────────
+        def moex_is_actionable(row):
+            """A MOEX EN_ATTENTE doc is actionable only if all other missions on
+            the same NUMERO+INDICE have been answered (none still EN_ATTENTE).
+            Already-answered MOEX rows are always kept.
+            """
+            if row.get("status") != "EN_ATTENTE":
+                return True
+            num = (row.get("numero") or "").strip().lstrip("0") or "0"
+            ind = (row.get("indice") or "").strip()
+            all_statuses = doc_missions.get((num, ind), [])
+            # Subtract 1 to exclude the MOEX row itself from the EN_ATTENTE count
+            en_attente_others = sum(1 for s in all_statuses if s == "EN_ATTENTE") - 1
+            return en_attente_others <= 0
+
+        # ── PASS 2: Build per-consultant output ───────────────────────────────
         consultants_out = []
 
         for consultant in CONSULTANTS:
@@ -85,9 +121,17 @@ def process():
             if consultant.merge_key and consultant.merge_key in rapports:
                 rapport = rapports[consultant.merge_key]
                 rapport_total = len(rapport)
-                rows, merged_count = merge_rapport(rows, rapport, consultant.is_bureau_controle)
-            else:
-                rows = apply_normalisation_only(rows, consultant.is_bureau_controle)
+                # Replicate the empty-numero filter that merge_rapport applies internally
+                rows = [r for r in rows if r.get("numero", "").strip()]
+                # Status already set in pass 1 — just count merged rows
+                merged_count = sum(1 for r in rows if r.get("merged"))
+
+            # MOEX filter: exclude docs still blocked upstream
+            if consultant.slug == "MOEX_GEMO":
+                before = len(rows)
+                rows = [r for r in rows if moex_is_actionable(r)]
+                blocked = before - len(rows)
+                print(f"  [moex] Total: {before}, Blocked upstream: {blocked}, Actionable: {len(rows)}")
 
             computed = compute_all(
                 rows, data_date,

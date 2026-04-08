@@ -624,8 +624,57 @@ function renderFiche(slug) {
 }
 
 /* ── PRINT ALL ──────────────────────────────────────────────────────── */
-function printAll() {
-  window.open('/print-all','_blank') || alert('Autorisez les popups pour imprimer toutes les fiches.');
+async function printAll() {
+  if (!DATA) { alert('Aucune donnée — uploadez d’abord un fichier ZIP.'); return; }
+  const w = window.open('', '_blank');
+  if (!w) { alert('Autorisez les popups pour imprimer toutes les fiches.'); return; }
+
+  /* Copy all CSS from the SPA into the new window so fiche styles are identical */
+  const styles = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('\n');
+  const wn = String(DATA.week_num).padStart(2, '0'), yr = DATA.year;
+  w.document.write(
+    '<!DOCTYPE html><html lang="fr"><head>' +
+    '<meta charset="UTF-8">' +
+    '<title>Bilan Visa P17&amp;CO T2 — S' + wn + ' ' + yr + ' — Toutes les fiches<\/title>' +
+    styles +
+    '<style>' +
+      'body{margin:0;padding:0;background:#fff}' +
+      /* Break after each fiche’s page-2, except the very last */
+      '.fiche-block .print-p2{break-after:page;page-break-after:always}' +
+      '.fiche-block:last-child .print-p2{break-after:avoid;page-break-after:avoid}' +
+      /* Ensure fiche-inner is flat (no card shadow) in this context */
+      '.fiche-inner{box-shadow:none!important;border-radius:0!important;margin:0!important;max-width:100%!important;padding:8px 16px!important}' +
+    '<\/style>' +
+    '<\/head><body id="pall-body"><\/body><\/html>'
+  );
+  w.document.close();
+
+  /* Render each fiche using the SPA’s own renderFiche(), then capture the
+     fully-populated DOM (tables + SVG chart + bar charts) and transfer it
+     to the new window — identical to what window.print() sees for a single fiche. */
+  const body = w.document.getElementById('pall-body');
+  for (const c of DATA.consultants) {
+    renderFiche(c.slug);                        /* renders into #fiche-inner in this DOM */
+    const src = document.getElementById('fiche-inner');
+    if (!src) continue;
+    const block = w.document.createElement('div');
+    block.className = 'fiche-block';
+    const inner = w.document.createElement('div');
+    inner.className = 'fiche-inner';
+    inner.innerHTML = src.innerHTML;            /* snapshot after all DOM manipulation */
+    block.appendChild(inner);
+    body.appendChild(block);
+  }
+
+  /* Restore SPA to dashboard state */
+  show('s-dash');
+  document.getElementById('btn-home').style.display = 'none';
+  document.getElementById('btn-print').style.display = 'none';
+  document.getElementById('btn-pall').style.display = 'inline-block';
+
+  /* Give the new window a moment to layout, then open the print dialog */
+  w.focus();
+  setTimeout(() => w.print(), 400);
 }
 
 /* ── BLOC 2 SVG RENDERER ─────────────────────────────────────────── */
