@@ -169,8 +169,17 @@ def compute_bloc1(rows: list[dict], data_date: datetime, is_bc: bool = False) ->
             return False
 
         open_docs = [r for r in rows if is_open_at_end_of_month(r)]
-        ok_n    = sum(1 for r in open_docs if r.get("date_limite") and r["date_limite"] >= me)
-        late_n  = sum(1 for r in open_docs if r.get("date_limite") and r["date_limite"] < me)
+        if is_current:
+            # Current month: use DATA_DATE as cutoff so ok/late matches the header exactly.
+            # Docs with deadline >= DATA_DATE are on-time; docs already past it are late.
+            ok_n   = sum(1 for r in open_docs
+                         if r.get("date_limite") and r["date_limite"].date() >= data_date.date())
+            late_n = sum(1 for r in open_docs
+                         if r.get("date_limite") and r["date_limite"].date() < data_date.date())
+        else:
+            # Closed months: use end_of_month as cutoff (original logic — correct)
+            ok_n   = sum(1 for r in open_docs if r.get("date_limite") and r["date_limite"] >= me)
+            late_n = sum(1 for r in open_docs if r.get("date_limite") and r["date_limite"] < me)
 
         # Skip months with no activity at all
         if nvx == 0 and total_resp == 0 and not open_docs:
@@ -188,6 +197,7 @@ def compute_bloc1(rows: list[dict], data_date: datetime, is_bc: bool = False) ->
         label_yr = str(yr)[2:]  # "24" or "25"
         result.append({
             "label":         f"{MONTH_LABELS_FR[mo-1]} {label_yr}",
+            "doc_ferme":     s1_n + s2_n + s3_n + hm_n,
             "year":          yr,
             "month":         mo,
             "is_current":    is_current,

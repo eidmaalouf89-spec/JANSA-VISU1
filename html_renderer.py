@@ -3,6 +3,7 @@ import json
 import os
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from config import ConsultantDef
+from svg_chart import render_bloc2_svg
 
 
 def _make_env(template_dir: str) -> Environment:
@@ -61,6 +62,7 @@ def render_fiche(
         bloc1_s2=bloc2["s2"],
         bloc1_s3=bloc2["s3"],
         bloc2=bloc2,
+        bloc2_svg=render_bloc2_svg(bloc2),
         bloc3=bloc3,
         bloc3_lots_json=json.dumps(lots_js),
         bloc3_critical_json=json.dumps(critical_js),

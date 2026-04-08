@@ -83,37 +83,53 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .p-lt{background:var(--red-bg);color:var(--red-d)}
 
 /* FICHE */
-#s-fiche{padding:0;overflow-y:auto}
-.fiche-inner{max-width:960px;margin:0 auto;padding:14px 16px 32px;font-size:11px}
+#s-fiche{padding:20px;overflow-y:auto;background:#f0efe9}
+.fiche-inner{
+  max-width:1280px;margin:0 auto;font-size:11px;
+  background:#fff;border-radius:12px;
+  box-shadow:0 2px 20px rgba(0,0,0,0.10);
+  padding:28px 32px 36px;
+}
 /* Header */
 .f-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;border-bottom:3px solid var(--blue);padding-bottom:6px}
 .f-hdr-left p{margin:0}
-.f-proj{font-size:9px;color:var(--hint);letter-spacing:.5px}
-.f-name{font-size:18px;font-weight:500;margin:2px 0 0!important}
-.f-role{font-size:11px;color:var(--muted);margin:1px 0 0!important}
-.f-total-n{font-size:26px;font-weight:500;color:var(--blue);margin:0!important}
+.f-proj{font-size:9.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--hint);margin:0}
+.f-name{font-size:24px;font-weight:700;margin:5px 0 0!important;letter-spacing:-.4px}
+.f-role{font-size:12px;color:var(--muted);margin:4px 0 0!important}
+.f-total-n{font-size:36px;font-weight:800;color:var(--blue);margin:0!important;letter-spacing:-1px;line-height:1}
 .f-total-lbl{font-size:9px;color:var(--hint);margin:0!important}
 /* Status bars */
-.f-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.f-avis-lbl{font-size:10px;font-weight:500;color:var(--muted);margin:0 0 4px}
+.f-metrics{display:grid;grid-template-columns:3fr 2fr;gap:20px;margin-bottom:24px}
+.f-card{background:#f5f4f0;border-radius:8px;padding:16px 20px;border:1px solid rgba(0,0,0,0.08)}
+.f-avis-lbl{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 .f-bars{display:flex;gap:4px;text-align:center}
 .f-bar-item{border-radius:5px;padding:6px 1px;flex:1}
-.f-bar-n{font-size:15px;font-weight:500}
+.f-bar-n{font-size:22px;font-weight:800;letter-spacing:-.5px}
 .f-bar-sub{font-size:8px}
 .f-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:500;margin-top:6px}
-.f-open-n{font-size:15px;font-weight:500;color:var(--blue)}
-.f-split{display:flex;border-radius:5px;overflow:hidden;height:22px;margin:4px 0}
+.f-open-big{font-size:32px;font-weight:800;color:var(--blue);letter-spacing:-1px;line-height:1}
+.f-split{display:flex;border-radius:5px;overflow:hidden;height:24px;margin:4px 0}
 .f-split-ok{display:flex;align-items:center;justify-content:center;background:var(--teal);color:#04342C;font-size:9px;font-weight:500}
 .f-split-lt{display:flex;align-items:center;justify-content:center;background:var(--red);color:#501313;font-size:9px;font-weight:500}
 /* Bloc titles */
-.bt{font-size:12px;font-weight:500;margin:18px 0 5px;padding:3px 0;border-bottom:2px solid var(--blue)}
+.bt{font-size:13px;font-weight:700;margin:26px 0 12px;padding:0 0 8px;border-bottom:2px solid var(--blue);display:flex;align-items:center}
+.bt-label{flex:1}
+.bt-legend{display:flex;align-items:center;gap:12px;font-size:10px;font-weight:500;color:var(--muted)}
+.leg-item{display:flex;align-items:center;gap:3px;white-space:nowrap}
 /* Tables */
-table{border-collapse:collapse;width:100%;font-size:10px}
-th,td{padding:2px 4px;border:0.5px solid rgba(0,0,0,0.12)}
-th{background:#f5f4f0;font-weight:500;color:var(--muted);font-size:9px}
+table{border-collapse:collapse;width:100%;font-size:11px}
+th,td{padding:4px 8px;border-bottom:1px solid rgba(0,0,0,0.06)}
+th{background:#f5f4f0;font-weight:700;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid rgba(0,0,0,0.12);text-align:center;padding:5px 8px;position:sticky;top:0;z-index:1}
+tbody tr:hover{background:rgba(24,95,165,0.03)}
 .r{text-align:right;font-variant-numeric:tabular-nums}
-.p{color:var(--hint);font-size:8.5px}
+.p{color:var(--hint);font-size:9.5px;text-align:right;min-width:32px}
 .hi{font-weight:500;background:var(--blue-bg)}
+.grp-l{border-left:2px solid rgba(0,0,0,0.07)!important}
+.c-teal{color:#085041;font-weight:600}
+.c-amber{color:#633806;font-weight:600}
+.c-red{color:#791F1F;font-weight:600}
+.c-blue{color:#0C447C;font-weight:700}
+.balance-cell{text-align:center;padding:2px 6px;cursor:default}
 /* Pills in table */
 .ob{display:inline-flex;align-items:center;padding:1px 5px;border-radius:10px;font-size:9px;font-weight:500;gap:2px}
 /* Grid */
@@ -123,13 +139,35 @@ th{background:#f5f4f0;font-weight:500;color:var(--muted);font-size:9px}
 .inf-title{font-size:10px;font-weight:500;color:var(--muted);margin-bottom:6px}
 /* Chart container */
 .chart-wrap{position:relative;height:200px;margin-bottom:4px}
+/* Print page 2 repeated header — hidden on screen */
+.print-p2-header{display:none}
 
 @media print{
   @page{size:A3 portrait;margin:10mm}
+  /* Force all colors to print */
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .topbar{display:none}
   #s-upload,#s-dash{display:none!important}
-  #s-fiche{display:flex!important}
-  .fiche-inner{padding:0}
+  #s-fiche{display:flex!important;padding:0;background:#fff!important}
+  .fiche-inner{box-shadow:none;border-radius:0;margin:0;max-width:100%;padding:8px 14px}
+  /* Page 1 (header + Bloc 1 + Bloc 2) → hard page break before Bloc 3 */
+  .print-p1{page-break-after:always;break-after:page}
+  /* Show repeated compact header on page 2 */
+  .print-p2-header{display:flex!important;justify-content:space-between;align-items:center;
+    border-bottom:2px solid #185FA5;padding-bottom:6px;margin-bottom:10px}
+  /* Bloc 1 ultra-compact to fit all months on page 1 */
+  .print-p1 table th,.print-p1 table td{padding:1px 4px!important;font-size:8px!important;line-height:1.2!important}
+  .print-p1 .bt{margin:6px 0 3px;padding:0 0 3px}
+  .print-p2 .bt{margin:8px 0 4px;padding:0 0 4px}
+  .bt-legend{display:none!important}
+  .f-metrics{margin-bottom:8px}
+  .f-card{padding:10px 14px}
+  .chart-wrap{height:150px!important}
+  /* Chart: hide canvas, show pre-captured image */
+  #b2chart{display:none!important}
+  #b2chart-print{display:block!important;width:100%;height:150px;object-fit:contain}
+  /* Bloc 3 infographic bars: force explicit height so they render */
+  .inf-bar-inner{height:11px!important;display:block!important}
 }
 </style>
 </head>
@@ -302,6 +340,9 @@ function renderFiche(slug) {
 
   let html='';
 
+  /* ── PAGE 1 wrapper (header + metrics + Bloc 1 + Bloc 2) ── */
+  html+='<div class="print-p1">';
+
   /* HEADER */
   html+=`
   <div class="f-hdr">
@@ -317,7 +358,7 @@ function renderFiche(slug) {
   </div>
 
   <div class="f-metrics">
-    <div>
+    <div class="f-card">
       <p class="f-avis-lbl">${c.has_merge?'Avis rendus (après fusion rapports PDF)':'Avis rendus'}</p>
       <div class="f-bars">
         <div class="f-bar-item" style="background:#E1F5EE;flex:${c.s1_count||1}">
@@ -337,13 +378,17 @@ function renderFiche(slug) {
           <div class="f-bar-sub" style="color:#5F5E5A">HM ${c.hm_pct}%</div>
         </div>`:''}
       </div>
-      ${c.has_merge&&c.badge?`<div>
+      ${c.has_merge&&c.badge?`<div style="margin-top:6px">
         <span class="f-badge" style="background:${c.badge.bg};color:${c.badge.text}">${c.badge.emoji} Non saisi GED : ${c.non_saisi_pct}%</span>
         <span style="font-size:9px;color:var(--muted);margin-left:4px">${c.merged_count} avis issus des rapports PDF</span>
       </div>`:''}
     </div>
-    <div>
-      <p class="f-avis-lbl">En attente : <span class="f-open-n">${fmt(c.open_count)}</span></p>
+    <div class="f-card">
+      <p class="f-avis-lbl">Documents en attente</p>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px">
+        <span class="f-open-big">${fmt(c.open_count)}</span>
+        <span style="font-size:12px;color:var(--muted)">${c.open_pct}% du total</span>
+      </div>
       <div class="f-split">
         ${c.open_ok>0?`<div class="f-split-ok" style="flex:${c.open_ok}">${c.open_ok} ok</div>`:''}
         ${c.open_late>0?`<div class="f-split-lt" style="flex:${c.open_late}">${c.open_late} en retard</div>`:''}
@@ -353,34 +398,56 @@ function renderFiche(slug) {
   </div>`;
 
   /* BLOC 1 */
-  html+=`<p class="bt">Bloc 1 — Activité mensuelle${bc?' (FAV / SUS / DEF)':''}</p>
+  html+=`<p class="bt">
+    <span class="bt-label">Bloc 1 — Activité mensuelle${bc?' (FAV / SUS / DEF)':''}</span>
+    <span class="bt-legend">
+      <span class="leg-item">🟢&nbsp;Plus fermés qu'ouverts — backlog en réduction</span>
+      <span class="leg-item">🔴&nbsp;Plus ouverts que fermés — backlog en accumulation</span>
+      <span class="leg-item">⚪&nbsp;Aucune activité</span>
+    </span>
+  </p>
   <div style="overflow-x:auto"><table>
   <thead><tr>
-    <th rowspan="2">Mois</th>
-    <th colspan="2">Nvx docs</th>
-    <th colspan="2" style="color:#085041">${s1lbl}</th>
-    <th colspan="2" style="color:#633806">${s2lbl}</th>
-    <th colspan="2" style="color:#791F1F">${s3lbl}</th>
-    <th colspan="2">HM</th>
-    <th colspan="2" style="color:#085041">Ouv. OK</th>
-    <th colspan="2" style="color:#A32D2D">Ouv. retard</th>
-    <th>🎯</th>
+    <th rowspan="2" style="text-align:left">Mois</th>
+    <th>Doc ouvert</th>
+    <th>Doc fermé</th>
+    <th colspan="2" class="grp-l" style="color:#085041">${s1lbl}</th>
+    <th colspan="2" class="grp-l" style="color:#633806">${s2lbl}</th>
+    <th colspan="2" class="grp-l" style="color:#791F1F">${s3lbl}</th>
+    <th colspan="2" class="grp-l">HM</th>
+    <th colspan="2" class="grp-l" style="color:#085041">Ouv. OK</th>
+    <th colspan="2" class="grp-l" style="color:#791F1F">Ouv. retard</th>
+    <th rowspan="2" style="text-align:center" title="↕ Backlog : 🟢 plus fermés qu'ouverts · 🔴 plus ouverts que fermés">↕</th>
   </tr><tr>
-    ${['n','%','n','%','n','%','n','%','n','%','n','%','n','%',''].map(x=>`<th class="${x==='n'?'r':'r p'}">${x}</th>`).join('')}
+    <th class="r" style="color:#0C447C">n</th>
+    <th class="r" style="color:#085041">n</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
+    <th class="r grp-l">n</th><th class="r p">%</th>
   </tr></thead><tbody>`;
 
   (c.bloc1||[]).forEach(row=>{
     const p=(v)=>v==null?'—':v;
+    const df=row.doc_ferme||0, dv=row.nvx||0;
+    let balCell;
+    if(dv===0&&df===0) balCell='<td class="balance-cell">⚪</td>';
+    else if(df>dv) balCell=`<td class="balance-cell" style="font-size:14px" title="Backlog en réduction : +${df-dv} fermés">🟢</td>`;
+    else if(dv>df) balCell=`<td class="balance-cell" style="font-size:14px" title="Backlog en accumulation : +${dv-df} ouverts">🔴</td>`;
+    else balCell='<td class="balance-cell" style="font-size:14px">🟡</td>';
     html+=`<tr${row.is_current?' class="hi"':''}>
       <td>${row.label}</td>
-      <td class="r">${row.nvx}</td><td class="r p">${p(row.nvx_pct)}</td>
-      <td class="r">${row.s1}</td><td class="r p">${p(row.s1_pct)}</td>
-      <td class="r">${row.s2}</td><td class="r p">${p(row.s2_pct)}</td>
-      <td class="r">${row.s3}</td><td class="r p">${p(row.s3_pct)}</td>
-      <td class="r">${row.hm}</td><td class="r p">${p(row.hm_pct)}</td>
-      <td class="r">${row.open_ok}</td><td class="r p">${p(row.open_ok_pct)}</td>
-      <td class="r">${row.open_late}</td><td class="r p">${p(row.open_late_pct)}</td>
-      <td style="text-align:center">${row.emoji}</td>
+      <td class="r c-blue">${row.nvx}</td>
+      <td class="r c-teal">${df}</td>
+      <td class="r grp-l c-teal">${row.s1}</td><td class="r p">${p(row.s1_pct)}</td>
+      <td class="r grp-l c-amber">${row.s2}</td><td class="r p">${p(row.s2_pct)}</td>
+      <td class="r grp-l c-red">${row.s3}</td><td class="r p">${p(row.s3_pct)}</td>
+      <td class="r grp-l">${row.hm}</td><td class="r p">${p(row.hm_pct)}</td>
+      <td class="r grp-l c-teal">${row.open_ok}</td><td class="r p">${p(row.open_ok_pct)}</td>
+      <td class="r grp-l c-red">${row.open_late}</td><td class="r p">${p(row.open_late_pct)}</td>
+      ${balCell}
     </tr>`;
   });
   html+=`</tbody></table></div>`;
@@ -388,6 +455,25 @@ function renderFiche(slug) {
   /* BLOC 2 */
   html+=`<p class="bt">Bloc 2 — Évolution cumulative</p>
   <div class="chart-wrap"><canvas id="b2chart"></canvas></div>`;
+
+  /* Close page 1 wrapper */
+  html+='</div>';
+
+  /* ── PAGE 2 repeated header (print only) ── */
+  html+=`<div class="print-p2-header">
+    <div>
+      <p style="font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#999;margin:0">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
+      <p style="font-size:18px;font-weight:700;margin:3px 0 0;letter-spacing:-.3px">${esc(c.display_name)}</p>
+      <p style="font-size:10px;color:#6b6b6b;margin:2px 0 0">${esc(c.role)} — ${c.has_merge?'GED + Rapports PDF':'GED AxeoBIM'} — S${String(c.week_num).padStart(2,'0')} ${c.data_date_str}</p>
+    </div>
+    <div style="text-align:right">
+      <p style="font-size:9px;color:#999;margin:0">Documents soumis</p>
+      <p style="font-size:28px;font-weight:800;color:#185FA5;margin:0;letter-spacing:-1px;line-height:1">${fmt(c.total)}</p>
+    </div>
+  </div>`;
+
+  /* ── PAGE 2 wrapper (Bloc 3) ── */
+  html+='<div class="print-p2">';
 
   /* BLOC 3 */
   const b3=c.bloc3||{};
@@ -455,7 +541,7 @@ function renderFiche(slug) {
       <div class="inf-title">📊 Taux de refus${bc?'/DEF':''} (top 5)</div>
       <div id="ref-bars" style="display:flex;flex-direction:column;gap:3px"></div>
     </div>
-  </div></div>`;
+  </div></div></div>`;
 
   /* INJECT */
   document.getElementById('fiche-inner').innerHTML=html;
@@ -472,12 +558,24 @@ function renderFiche(slug) {
       {label:'En attente',data:b2.open_series,backgroundColor:colO,stack:'v',order:2},
       {label:'Total',data:b2.totals,type:'line',borderColor:'#185FA5',borderWidth:2.5,
        pointRadius:3,pointBackgroundColor:'#185FA5',fill:false,order:1,stack:''}
-    ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+    ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
       plugins:{legend:{display:false}},
       scales:{
         x:{stacked:true,ticks:{font:{size:10},maxRotation:45},grid:{display:false}},
         y:{stacked:true,beginAtZero:true,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}}
       }}});
+    /* Capture chart as static image for reliable printing */
+    setTimeout(function(){
+      try{
+        var old=document.getElementById('b2chart-print');
+        if(old)old.remove();
+        var img=document.createElement('img');
+        img.id='b2chart-print';
+        img.src=ctx.toDataURL('image/png',1.0);
+        img.style.cssText='display:none;width:100%;height:150px;object-fit:contain';
+        ctx.parentNode.appendChild(img);
+      }catch(e){}
+    },200);
   }
 
   /* HEALTH BARS */
@@ -496,11 +594,11 @@ function renderFiche(slug) {
     d.innerHTML=`<span style="font-size:12px">${em}</span>
       <span style="width:68px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">${esc(lot.name)}</span>
       <div style="flex:1;background:rgba(0,0,0,0.10);border-radius:2px;height:11px;overflow:hidden;display:flex">
-        <div style="width:${v1}%;background:#5DCAA5"></div>
-        <div style="width:${v2}%;background:#EF9F27"></div>
-        <div style="width:${v3}%;background:#F09595"></div>
-        <div style="width:${vH}%;background:#D3D1C7"></div>
-        <div style="width:${vO}%;background:#B5D4F4"></div>
+        <div class="inf-bar-inner" style="width:${v1}%;background:#5DCAA5;height:11px"></div>
+        <div class="inf-bar-inner" style="width:${v2}%;background:#EF9F27;height:11px"></div>
+        <div class="inf-bar-inner" style="width:${v3}%;background:#F09595;height:11px"></div>
+        <div class="inf-bar-inner" style="width:${vH}%;background:#D3D1C7;height:11px"></div>
+        <div class="inf-bar-inner" style="width:${vO}%;background:#B5D4F4;height:11px"></div>
       </div>
       <span style="min-width:22px;text-align:right;color:var(--hint);font-size:9px">${lot.total}</span>`;
     hlth.appendChild(d);
@@ -561,6 +659,8 @@ function renderFiche(slug) {
 function printAll() {
   window.open('/print-all','_blank') || alert('Autorisez les popups pour imprimer toutes les fiches.');
 }
+
+/* Chart print image captured at render time — see setTimeout in renderFiche() */
 
 /* ── UTILS ──────────────────────────────────────────────────────────── */
 function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')}
