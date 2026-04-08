@@ -81,6 +81,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .p-ok{background:var(--teal-bg);color:var(--teal-d)}
 .p-lt{background:var(--red-bg);color:var(--red-d)}
 
+/* Contractor card accent */
+.card-ctr{border-left:3px solid #E24B4A}
+.card-ctr:hover{box-shadow:0 4px 14px rgba(226,75,74,.18)}
+.c-total-ctr{font-size:24px;font-weight:700;color:#C0392B;line-height:1;margin-top:2px}
+.c-rec{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px}
+
+/* Contractor fiche screen */
+#s-ctr-fiche{padding:20px;overflow-y:auto;background:#f0efe9}
+
 /* FICHE */
 #s-fiche{padding:20px;overflow-y:auto;background:#f0efe9}
 .fiche-inner{
@@ -183,9 +192,11 @@ tbody tr:hover{background:rgba(24,95,165,0.03)}
   <div class="sep" id="tb-sep"></div>
   <span class="tb-stats" id="tb-stats" style="display:none"></span>
   <div class="tb-sp"></div>
-  <button class="tb-btn btn-home" id="btn-home" onclick="showDash()">← Tableau de bord</button>
-  <button class="tb-btn btn-printall" id="btn-pall" style="display:none" onclick="printAll()">🖨 Imprimer tout (A3)</button>
-  <button class="tb-btn btn-print" id="btn-print" style="display:none" onclick="window.print()">🖨 Imprimer cette fiche (A3)</button>
+  <button class="tb-btn btn-home" id="btn-home" onclick="showDash()" style="display:none">← Tableau de bord</button>
+  <button class="tb-btn btn-print" id="btn-print" style="display:none" onclick="printCurrentFiche()">🖨 Imprimer cette fiche (A3)</button>
+  <button class="tb-btn btn-printall" id="btn-pall" style="display:none" onclick="openPrintWindow('/print-all')" title="Imprimer les 14 fiches consultant">🖨 Consultants</button>
+  <button class="tb-btn btn-printall" id="btn-pctr" style="display:none" onclick="openPrintWindow('/print-contractors')" title="Imprimer toutes les fiches contractor" style="background:var(--red-bg);color:var(--red-d)">🖨 Contractors</button>
+  <button class="tb-btn btn-printall" id="btn-pall2" style="display:none" onclick="openPrintWindow('/print-combined')" title="Imprimer consultants + contractors">🖨 Tout imprimer</button>
 </div>
 
 <!-- SCREEN 1 — UPLOAD -->
@@ -210,21 +221,44 @@ tbody tr:hover{background:rgba(24,95,165,0.03)}
 
 <!-- SCREEN 2 — DASHBOARD -->
 <div class="screen" id="s-dash">
-  <div class="dh">
-    <div class="dh-title" id="dh-title"></div>
-    <div class="dh-sub"  id="dh-sub"></div>
+  <div class="dh" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+    <div>
+      <div class="dh-title" id="dh-title"></div>
+      <div class="dh-sub"  id="dh-sub"></div>
+    </div>
+  </div>
+
+  <!-- UPPER SECTION — CONSULTANTS -->
+  <div style="margin:16px 0 8px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:13px;font-weight:700;color:var(--blue)">Consultants</span>
+    <span id="cons-count" style="font-size:11px;color:var(--muted)"></span>
   </div>
   <div class="cgrid" id="cgrid"></div>
+
+  <!-- LOWER SECTION — CONTRACTORS -->
+  <div style="margin:28px 0 8px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:13px;font-weight:700;color:#C0392B">Contractors</span>
+    <span id="ctrs-count" style="font-size:11px;color:var(--muted)"></span>
+  </div>
+  <div class="cgrid" id="ctrgrid"></div>
 </div>
 
-<!-- SCREEN 3 — FICHE -->
+<!-- SCREEN 3 — CONSULTANT FICHE -->
 <div class="screen" id="s-fiche">
   <div class="fiche-inner" id="fiche-inner"></div>
+</div>
+
+<!-- SCREEN 4 — CONTRACTOR FICHE -->
+<div class="screen" id="s-ctr-fiche">
+  <div style="max-width:1280px;margin:0 auto;background:#fff;border-radius:12px;
+       box-shadow:0 2px 20px rgba(0,0,0,0.10);padding:28px 32px 36px;"
+       id="ctr-fiche-inner"></div>
 </div>
 
 <script>
 /* ── DATA ───────────────────────────────────────────────────────────── */
 let DATA = null;
+let currentFicheType = 'consultant'; // 'consultant' | 'contractor'
 
 /* ── SCREENS ────────────────────────────────────────────────────────── */
 function show(id) {
@@ -247,20 +281,31 @@ async function uploadZip(file) {
   const pw=document.getElementById('pbar-wrap'), pf=document.getElementById('pbar-fill'),
         pl=document.getElementById('plbl'), em=document.getElementById('errmsg');
   em.style.display='none'; pw.style.display='block';
-  pf.style.width='15%'; pl.textContent='Envoi au serveur…';
+  pf.style.width='10%'; pl.textContent='Envoi au serveur…';
   const fd=new FormData(); fd.append('zip',file);
   try {
     const r=await fetch('/process',{method:'POST',body:fd});
-    pf.style.width='60%'; pl.textContent='Calcul des indicateurs…';
+    pf.style.width='45%'; pl.textContent='Calcul consultants + contractors…';
     const j=await r.json();
     if(!r.ok) throw new Error(j.error||'Erreur serveur');
-    pf.style.width='90%'; pl.textContent='Chargement des fiches…';
-    // fetch full fiche data
+    pf.style.width='60%'; pl.textContent='Chargement fiches consultants…';
+    // Fetch full consultant fiche data
     for(let i=0;i<j.consultants.length;i++){
       const c=j.consultants[i];
       const fr=await fetch('/fiche/'+c.slug);
       const fd2=await fr.json();
       Object.assign(c,fd2);
+      pf.style.width=String(60+Math.round(20*i/j.consultants.length))+'%';
+    }
+    pf.style.width='82%'; pl.textContent='Chargement fiches contractors…';
+    // Fetch full contractor fiche data
+    const ctrs=j.contractors||[];
+    for(let i=0;i<ctrs.length;i++){
+      const c=ctrs[i];
+      const fr=await fetch('/contractor/'+c.code);
+      const fd2=await fr.json();
+      Object.assign(c,fd2);
+      pf.style.width=String(82+Math.round(15*i/Math.max(ctrs.length,1)))+'%';
     }
     pf.style.width='100%'; pl.textContent='Terminé !';
     DATA = j;
@@ -274,10 +319,13 @@ function showErr(m){const em=document.getElementById('errmsg');em.textContent=m;
 
 /* ── DASHBOARD ──────────────────────────────────────────────────────── */
 function renderDash() {
-  const {week_num,year,data_date_str,grand_total,grand_open,consultants}=DATA;
-  // topbar
+  const {week_num,year,data_date_str,grand_total,grand_open,consultants,contractors}=DATA;
+  const ctrs=contractors||[];
+  const wk=String(week_num).padStart(2,'0');
+
+  // Topbar
   const badge=document.getElementById('tb-badge');
-  badge.textContent=`S${String(week_num).padStart(2,'0')} ${year}`;
+  badge.textContent=`S${wk} ${year}`;
   badge.style.display='inline-flex';
   document.getElementById('tb-sep').style.display='block';
   const stats=document.getElementById('tb-stats');
@@ -286,11 +334,17 @@ function renderDash() {
   document.getElementById('btn-home').style.display='none';
   document.getElementById('btn-print').style.display='none';
   document.getElementById('btn-pall').style.display='inline-block';
-  // header
-  document.getElementById('dh-title').textContent=`Bilan Visa P17&CO T2 — S${String(week_num).padStart(2,'0')} ${year}`;
-  document.getElementById('dh-sub').textContent=`14 consultants · GED AxeoBIM · ${data_date_str}`;
-  // cards
+  document.getElementById('btn-pctr').style.display= ctrs.length ? 'inline-block':'none';
+  document.getElementById('btn-pall2').style.display= ctrs.length ? 'inline-block':'none';
+
+  // Dashboard header
+  document.getElementById('dh-title').textContent=`Bilan Visa P17&CO T2 — S${wk} ${year}`;
+  document.getElementById('dh-sub').textContent=`${consultants.length} consultants · ${ctrs.length} contractors · GED AxeoBIM · ${data_date_str}`;
+
+  // ── CONSULTANT CARDS ──
   const grid=document.getElementById('cgrid'); grid.innerHTML='';
+  const consCount=document.getElementById('cons-count');
+  if(consCount) consCount.textContent=`${consultants.length} consultants`;
   consultants.forEach(c=>{
     const ok=c.open_ok, lt=c.open_late, pct=c.total>0?Math.round(c.open_count/c.total*100):0;
     const bOk=c.total>0?(ok/c.total*100).toFixed(1):0;
@@ -306,7 +360,7 @@ function renderDash() {
       <div class="c-orow">
         <span class="c-olbl">En attente</span>
         <span class="c-on">${fmt(c.open_count)}</span>
-        <span class="c-opct">${pct} %</span>
+        <span class="c-opct">${pct} %</span>
       </div>
       <div class="c-bar">
         <div class="cb-ok" style="width:${bOk}%"></div>
@@ -314,10 +368,48 @@ function renderDash() {
       </div>
       <div class="c-foot">
         <span class="hlth">${h}</span>
-        <span class="pill p-ok">${fmt(ok)} ok</span>
-        <span class="pill p-lt">${fmt(lt)} retard</span>
+        <span class="pill p-ok">${fmt(ok)} ok</span>
+        <span class="pill p-lt">${fmt(lt)} retard</span>
       </div>`;
     grid.appendChild(div);
+  });
+
+  // ── CONTRACTOR CARDS ──
+  const ctrgrid=document.getElementById('ctrgrid'); ctrgrid.innerHTML='';
+  const ctrsCount=document.getElementById('ctrs-count');
+  if(ctrsCount) ctrsCount.textContent=`${ctrs.length} entreprises`;
+  ctrs.forEach(c=>{
+    const ok=c.open_ok||0, lt=c.open_late||0;
+    const openTotal=ok+lt;
+    const pctOpen=c.total>0?Math.round(openTotal/c.total*100):0;
+    const bOk=c.total>0?(ok/c.total*100).toFixed(1):0;
+    const bLt=c.total>0?(lt/c.total*100).toFixed(1):0;
+    const rec=c.recidives||0;
+    const recHtml= rec>0
+      ? `<span style="background:#FCEBEB;color:#791F1F;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">${rec} récidives</span>`
+      : `<span style="background:#E1F5EE;color:#085041;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600">&#10003; 0 récidive</span>`;
+    const div=document.createElement('div');
+    div.className='card card-ctr';
+    div.onclick=()=>renderContractorFiche(c.code);
+    div.innerHTML=`
+      <div class="c-role" style="color:#C0392B">ENTREPRISE / CONTRACTOR</div>
+      <div class="c-name">${esc(c.name)} <span style="font-size:10px;font-weight:400;color:var(--muted)">(${esc(c.code)})</span></div>
+      <div class="c-total-ctr">${fmt(c.total)}<span style="font-size:11px;font-weight:400;color:var(--muted)"> docs émis</span></div>
+      <div class="c-orow">
+        <span class="c-olbl">En attente</span>
+        <span class="c-on" style="color:#C0392B">${fmt(openTotal)}</span>
+        <span class="c-opct">${pctOpen} %</span>
+      </div>
+      <div class="c-bar">
+        <div class="cb-ok" style="width:${bOk}%"></div>
+        <div class="cb-lt" style="width:${bLt}%"></div>
+      </div>
+      <div class="c-rec" style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px">
+        ${recHtml}
+        <span class="pill p-ok">${fmt(ok)} ok</span>
+        <span class="pill p-lt">${fmt(lt)} retard</span>
+      </div>`;
+    ctrgrid.appendChild(div);
   });
   show('s-dash');
 }
@@ -325,7 +417,10 @@ function renderDash() {
 function showDash() {
   document.getElementById('btn-home').style.display='none';
   document.getElementById('btn-print').style.display='none';
+  const ctrs=DATA&&DATA.contractors||[];
   document.getElementById('btn-pall').style.display='inline-block';
+  document.getElementById('btn-pctr').style.display= ctrs.length ? 'inline-block':'none';
+  document.getElementById('btn-pall2').style.display= ctrs.length ? 'inline-block':'none';
   show('s-dash');
 }
 
@@ -616,65 +711,71 @@ function renderFiche(slug) {
   });
 
   /* Top bar for fiche */
+  currentFicheType = 'consultant';
   document.getElementById('btn-home').style.display='inline-block';
   document.getElementById('btn-print').style.display='inline-block';
   document.getElementById('btn-pall').style.display='inline-block';
+  document.getElementById('btn-pctr').style.display='none';
+  document.getElementById('btn-pall2').style.display='none';
   show('s-fiche');
   document.getElementById('s-fiche').scrollTop=0;
 }
 
-/* ── PRINT ALL ──────────────────────────────────────────────────────── */
-async function printAll() {
-  if (!DATA) { alert('Aucune donnée — uploadez d’abord un fichier ZIP.'); return; }
-  const w = window.open('', '_blank');
-  if (!w) { alert('Autorisez les popups pour imprimer toutes les fiches.'); return; }
+/* ── CONTRACTOR FICHE RENDERER ─────────────────────────────────────── */
+function renderContractorFiche(code) {
+  const c = DATA.contractors.find(x=>x.code===code);
+  if (!c) return;
+  // Inject server-rendered HTML into the contractor fiche container
+  const inner = document.getElementById('ctr-fiche-inner');
+  inner.innerHTML = c.fiche_html || '<p style="padding:20px;color:red">Fiche non disponible.</p>';
+  // Re-run Chart.js scripts embedded in the fiche HTML
+  inner.querySelectorAll('script').forEach(old => {
+    const s = document.createElement('script');
+    s.textContent = old.textContent;
+    old.parentNode.replaceChild(s, old);
+  });
+  // Update top bar
+  currentFicheType = 'contractor';
+  document.getElementById('btn-home').style.display='inline-block';
+  document.getElementById('btn-print').style.display='inline-block';
+  document.getElementById('btn-pall').style.display='none';
+  document.getElementById('btn-pctr').style.display='none';
+  document.getElementById('btn-pall2').style.display='none';
+  show('s-ctr-fiche');
+  document.getElementById('s-ctr-fiche').scrollTop=0;
+}
 
-  /* Copy all CSS from the SPA into the new window so fiche styles are identical */
-  const styles = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('\n');
-  const wn = String(DATA.week_num).padStart(2, '0'), yr = DATA.year;
-  w.document.write(
-    '<!DOCTYPE html><html lang="fr"><head>' +
-    '<meta charset="UTF-8">' +
-    '<title>Bilan Visa P17&amp;CO T2 — S' + wn + ' ' + yr + ' — Toutes les fiches<\/title>' +
-    styles +
-    '<style>' +
-      'body{margin:0;padding:0;background:#fff}' +
-      /* Break after each fiche’s page-2, except the very last */
-      '.fiche-block .print-p2{break-after:page;page-break-after:always}' +
-      '.fiche-block:last-child .print-p2{break-after:avoid;page-break-after:avoid}' +
-      /* Ensure fiche-inner is flat (no card shadow) in this context */
-      '.fiche-inner{box-shadow:none!important;border-radius:0!important;margin:0!important;max-width:100%!important;padding:8px 16px!important}' +
-    '<\/style>' +
-    '<\/head><body id="pall-body"><\/body><\/html>'
-  );
-  w.document.close();
-
-  /* Render each fiche using the SPA’s own renderFiche(), then capture the
-     fully-populated DOM (tables + SVG chart + bar charts) and transfer it
-     to the new window — identical to what window.print() sees for a single fiche. */
-  const body = w.document.getElementById('pall-body');
-  for (const c of DATA.consultants) {
-    renderFiche(c.slug);                        /* renders into #fiche-inner in this DOM */
-    const src = document.getElementById('fiche-inner');
-    if (!src) continue;
-    const block = w.document.createElement('div');
-    block.className = 'fiche-block';
-    const inner = w.document.createElement('div');
-    inner.className = 'fiche-inner';
-    inner.innerHTML = src.innerHTML;            /* snapshot after all DOM manipulation */
-    block.appendChild(inner);
-    body.appendChild(block);
+/* ── PRINT HELPERS ──────────────────────────────────────────────────── */
+function printCurrentFiche() {
+  if (currentFicheType === 'contractor') {
+    // For contractor fiches: open the server-rendered print page for just this contractor
+    const inner = document.getElementById('ctr-fiche-inner');
+    // Extract the code from the visible fiche
+    const ctrs = DATA && DATA.contractors || [];
+    // Find current contractor by visible content — open new window with rendered HTML
+    const w = window.open('', '_blank');
+    if (!w) { alert('Autorisez les popups pour imprimer.'); return; }
+    const styles = Array.from(document.querySelectorAll('style')).map(s=>s.outerHTML).join('\n');
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">'
+      + styles
+      + '<style>@page{size:A3 portrait;margin:10mm} body{margin:0;padding:0;background:#fff}</style>'
+      + '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>'
+      + '</head><body>' + inner.innerHTML + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(()=>w.print(), 600);
+  } else {
+    // For consultant fiches: use the existing JS-rendered fiche
+    window.print();
   }
+}
 
-  /* Restore SPA to dashboard state */
-  show('s-dash');
-  document.getElementById('btn-home').style.display = 'none';
-  document.getElementById('btn-print').style.display = 'none';
-  document.getElementById('btn-pall').style.display = 'inline-block';
-
-  /* Give the new window a moment to layout, then open the print dialog */
+function openPrintWindow(url) {
+  if (!DATA) { alert('Aucune donnée — uploadez d\'abord un fichier ZIP.'); return; }
+  const w = window.open(url, '_blank');
+  if (!w) { alert('Autorisez les popups pour imprimer.'); return; }
   w.focus();
-  setTimeout(() => w.print(), 400);
+  setTimeout(()=>{ try { w.print(); } catch(e){} }, 2000);
 }
 
 /* ── BLOC 2 SVG RENDERER ─────────────────────────────────────────── */

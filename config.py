@@ -338,3 +338,49 @@ GED_COL = {
 
 # RAPPORT_* sheet column names (header row expected)
 RAPPORT_COLS = ["NUMERO", "INDICE", "STATUT_NORM", "COMMENTAIRE", "DATE_FICHE"]
+
+# ---------------------------------------------------------------------------
+# CONTRACTOR — EMETTEUR NAMES
+# ---------------------------------------------------------------------------
+
+EMETTEUR_NAMES = {
+    'LGD': 'LEGENDRE',
+    'SNI': 'SNIE',
+    'BEN': 'BENTIN',
+    'AXI': 'AXIMA',
+    'UTB': 'UTB PLOMBERIE',
+    'DUV': 'DUVAL',
+    'LAC': 'LACAUX MEN',
+    'AAI': 'AAI',
+    'ICM': 'ICM',
+    'AMP': 'AMPLEUR',
+    'SMA': 'SMA',
+    'FRS': 'FRS',
+    'SPA': 'SEPA',
+    'CMF': 'CMF',
+    'FKI': 'FKI',
+    'API': 'APILOG',
+    'SCH': 'SCHINDLER',
+    'SOD': 'SODIC',
+    'VLL': 'VALLEE',
+    'HVA': 'HVA',
+    'LIN': 'LINDNER',
+    'BNG': 'BANGUI',
+    'DBH': 'DBH',
+    'JLE': 'JLE',
+    'ATH': 'ATCH',
+    'FER': 'FER',
+}
+
+# Minimum number of distinct NUMERO to generate a contractor fiche
+CONTRACTOR_MIN_DOCS = 10
+
+# ---------------------------------------------------------------------------
+# GED COLUMN INDICES FOR CONTRACTOR PIPELINE  (EMETTEUR, date_modif, NUMERO_num)
+# These are additional columns read from the GED dump for contractor processing.
+# ---------------------------------------------------------------------------
+# Col index 6 (G) = EMETTEUR code (e.g. 'LGD')
+# Col index 12 (M) = NUMERO (same as "numero" above)
+# Col index 7 (H) = date de modification / dépôt (used for monthly activity)
+GED_COL_EMETTEUR   = 6
+GED_COL_DATE_MODIF = 7
