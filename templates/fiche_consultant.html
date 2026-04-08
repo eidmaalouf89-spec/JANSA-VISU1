@@ -22,38 +22,69 @@
 :root{
   --page:#f0efe9;
 }
-/* Page 2 repeated header — hidden on screen */
+/* Page 2 repeated header — hidden on screen, shown in print */
 .print-p2-header { display: none; }
 
-@page { size: A3 portrait; margin: 10mm }
+/* ── Print layout ──────────────────────────────────────────────────────────
+   PAGE 1: header + KPI cards + Bloc 1
+   PAGE 2: Bloc 2 (chart) + Bloc 3 (per-lot table + visuals)
+   A3 portrait, 10 mm margins.
+   ─────────────────────────────────────────────────────────────────────── */
+@page { size: A3 landscape; margin: 10mm }
+
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; padding: 0; background: #fff !important; }
-  .f { box-shadow: none; border-radius: 0; margin: 0; max-width: 100%; padding: 8px 14px; }
+  .f { box-shadow: none; border-radius: 0; margin: 0; max-width: 100%; padding: 8px 16px; }
   .no-print { display: none !important; }
-  /* 2-page layout */
-  .print-p1 { page-break-after: always; break-after: page; }
+
+  /* ── Page 1 ends here; page 2 starts ── */
+  /* Force an actual second printed page */
+  .print-p1 { display:block !important; break-after: page !important; page-break-after: always !important; }
+  .print-p2 { display:block !important; break-before: page !important; page-break-before: always !important; }
+
+  /* ── Page 2 mini-header (hidden on screen) ── */
   .print-p2-header {
-    display: flex !important; justify-content: space-between; align-items: center;
-    border-bottom: 2px solid #185FA5; padding-bottom: 6px; margin-bottom: 10px;
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #185FA5;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
   }
-  .grid2 { display: grid; grid-template-columns: 5fr 3fr; }
-  /* Bloc 1: ultra-compact to fit all months on page 1 */
-  .print-p1 table th, .print-p1 table td { padding: 1px 4px !important; font-size: 8px !important; line-height: 1.2 !important; }
-  .print-p1 .bt { margin: 6px 0 3px; padding: 0 0 3px; }
-  .print-p2 .bt { margin: 8px 0 4px; padding: 0 0 4px; }
+
+  /* ── Bloc 1 table: compact but readable (9 px fits 26+ rows on A3 page 1) ── */
+  .print-p1 table th,
+  .print-p1 table td { padding: 2px 5px !important; font-size: 9px !important; line-height: 1.25 !important; }
+  /* Disable sticky table header — unsafe in print rendering */
+  .f th { position: static !important; top: auto !important; }
+
+  /* ── Section titles ── */
+  .print-p1 .bt { margin: 8px 0 4px; padding: 0 0 4px; }
+  .print-p2 .bt { margin: 10px 0 6px; padding: 0 0 4px; }
+  /* Hide the screen-only legend pills inside Bloc 1 title */
   .bt-legend { display: none !important; }
-  .bloc2-chart { width: 100% !important; height: 220px !important; }
-  .bloc2-chart svg { width: 100% !important; height: 220px !important; max-height: none !important; }
-  .metrics { margin-bottom: 8px; }
-  .f-card, [style*="background:#f5f4f0"] { padding: 10px 14px !important; }
+
+  /* ── KPI cards ── */
+  .metrics { margin-bottom: 10px; }
+
+  /* ── Bloc 2 chart (page 2): full width, natural height from aspect ratio ──
+     SVG is 800×280 viewBox with xMidYMid meet + height:auto.
+     At A3 usable width (~760 px) this renders at ≈ 266 px tall — no distortion. */
+  .bloc2-chart { width: 100% !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 12px !important; }
+  .bloc2-chart svg { width: 100% !important; height: auto !important; display: block !important; max-height: 240px !important; }
+
+  /* ── Bloc 3 two-column grid ── */
+  .grid2 { display: grid !important; grid-template-columns: 5fr 3fr; gap: 12px; align-items:start; }
+  /* Keep side panels together */
+  .grid2 > div { break-inside: avoid; }
 }
 body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(--fs)}
 .f{
   max-width:1280px;margin:20px auto;font-size:11px;
   background:var(--bg);border-radius:12px;
   box-shadow:0 2px 20px rgba(0,0,0,0.10);
-  padding:28px 32px 36px;
+  padding:24px 28px 28px;
 }
 /* Bloc 1 table improvements */
 .f table{border-collapse:collapse;width:100%;font-size:11px}
@@ -77,7 +108,7 @@ body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(-
 .balance-cell{text-align:center;padding:2px 6px;cursor:default}
 .bt{
   font-size:13px;font-weight:700;color:var(--ct);
-  margin:26px 0 12px;padding:0 0 8px;
+  margin:16px 0 8px;padding:0 0 8px;
   border-bottom:2px solid #185FA5;
   display:flex;align-items:center;
 }
@@ -96,11 +127,11 @@ body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(-
 <body>
 <div class="f">
 
-{# ── PAGE 1 wrapper (header + metrics + Bloc 1 + Bloc 2) ── #}
+{# ── PAGE 1 wrapper (header + metrics + Bloc 1 only) ── #}
 <div class="print-p1">
 
 {# ── HEADER ── #}
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;border-bottom:3px solid #185FA5;padding-bottom:6px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;border-bottom:3px solid #185FA5;padding-bottom:6px">
   <div>
     <p style="font-size:9.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ct3);margin:0">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
     <p style="font-size:24px;font-weight:700;margin:5px 0 0;letter-spacing:-.4px">{{ consultant.display_name }}</p>
@@ -117,7 +148,7 @@ body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(-
 </div>
 
 {# ── HEADER METRICS ROW ── #}
-<div class="metrics" style="display:grid;grid-template-columns:3fr 2fr;gap:20px;margin-bottom:24px">
+<div class="metrics" style="display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:16px">
   <div style="background:#f5f4f0;border-radius:8px;padding:16px 20px;border:1px solid rgba(0,0,0,0.08)">
     <p style="font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--cs);margin:0 0 12px">
       {% if consultant.merge_key %}Avis rendus (après fusion rapports PDF){% else %}Avis rendus{% endif %}
@@ -252,15 +283,12 @@ body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(-
 </table>
 </div>
 
-{# ── BLOC 2 — CUMULATIVE CHART ── #}
-<p class="bt">Bloc 2 — Évolution cumulative des visas</p>
-<div class="bloc2-chart" style="height:220px;margin-bottom:20px">
-  {{ bloc2_svg | safe }}
-</div>
+</div>{# end print-p1 — PAGE BREAK after this #}
 
-</div>{# end print-p1 #}
+{# ── PAGE 2 wrapper: mini-header (print only) + Bloc 2 + Bloc 3 ── #}
+<div class="print-p2">
 
-{# ── PAGE 2 repeated header (print only) ── #}
+{# ── Page 2 mini-header (hidden on screen via .print-p2-header { display:none }) ── #}
 <div class="print-p2-header">
   <div>
     <p style="font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ct3);margin:0">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
@@ -275,8 +303,11 @@ body{margin:0;padding:0;background:var(--page);color:var(--ct);font-family:var(-
   </div>
 </div>
 
-{# ── PAGE 2 wrapper (Bloc 3) ── #}
-<div class="print-p2">
+{# ── BLOC 2 — CUMULATIVE CHART (page 2, top, full width) ── #}
+<p class="bt">Bloc 2 — Évolution cumulative des visas</p>
+<div class="bloc2-chart" style="margin-bottom:12px">
+  {{ bloc2_svg | safe }}
+</div>
 
 {# ── BLOC 3 — PER-LOT ── #}
 <p class="bt">Bloc 3 — Performance par lot</p>

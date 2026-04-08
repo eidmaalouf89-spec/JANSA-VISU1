@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JANSA — Bilan Visa P17&CO T2</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -144,29 +143,33 @@ tbody tr:hover{background:rgba(24,95,165,0.03)}
 
 @media print{
   @page{size:A3 portrait;margin:10mm}
-  /* Force all colors to print */
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .topbar{display:none}
   #s-upload,#s-dash{display:none!important}
   #s-fiche{display:flex!important;padding:0;background:#fff!important}
-  .fiche-inner{box-shadow:none;border-radius:0;margin:0;max-width:100%;padding:8px 14px}
-  /* Page 1 (header + Bloc 1 + Bloc 2) → hard page break before Bloc 3 */
-  .print-p1{page-break-after:always;break-after:page}
-  /* Show repeated compact header on page 2 */
+  .fiche-inner{box-shadow:none;border-radius:0;margin:0;max-width:100%;padding:8px 16px}
+  /* PAGE 1 = header + KPI cards + Bloc 1 only */
+  .print-p1{break-after:page;page-break-after:always}
+  /* PAGE 2 = Bloc 2 + Bloc 3 */
+  .print-p2{break-before:page;page-break-before:always}
+  /* Page 2 mini-header */
   .print-p2-header{display:flex!important;justify-content:space-between;align-items:center;
-    border-bottom:2px solid #185FA5;padding-bottom:6px;margin-bottom:10px}
-  /* Bloc 1 ultra-compact to fit all months on page 1 */
-  .print-p1 table th,.print-p1 table td{padding:1px 4px!important;font-size:8px!important;line-height:1.2!important}
-  .print-p1 .bt{margin:6px 0 3px;padding:0 0 3px}
-  .print-p2 .bt{margin:8px 0 4px;padding:0 0 4px}
+    border-bottom:2px solid #185FA5;padding-bottom:6px;margin-bottom:12px}
+  /* Bloc 1: compact but readable */
+  .print-p1 table th,.print-p1 table td{padding:2px 5px!important;font-size:9px!important;line-height:1.3!important}
+  /* Disable sticky table header */
+  .fiche-inner th{position:static!important;top:auto!important}
+  .print-p1 .bt{margin:8px 0 4px;padding:0 0 4px}
+  .print-p2 .bt{margin:10px 0 6px;padding:0 0 4px}
   .bt-legend{display:none!important}
-  .f-metrics{margin-bottom:8px}
+  .f-metrics{margin-bottom:10px}
   .f-card{padding:10px 14px}
-  .chart-wrap{height:150px!important}
-  /* Chart: hide canvas, show pre-captured image */
-  #b2chart{display:none!important}
-  #b2chart-print{display:block!important;width:100%;height:150px;object-fit:contain}
-  /* Bloc 3 infographic bars: force explicit height so they render */
+  /* Bloc 2 SVG: full width, proportional height */
+  .bloc2-chart{width:100%!important;break-inside:avoid}
+  .bloc2-chart svg{width:100%!important;height:auto!important;display:block!important}
+  /* Bloc 3 */
+  .g2{display:grid!important;grid-template-columns:5fr 3fr;gap:12px}
+  .g2>div{break-inside:avoid}
   .inf-bar-inner{height:11px!important;display:block!important}
 }
 </style>
@@ -222,7 +225,6 @@ tbody tr:hover{background:rgba(24,95,165,0.03)}
 <script>
 /* ── DATA ───────────────────────────────────────────────────────────── */
 let DATA = null;
-let _chart = null;
 
 /* ── SCREENS ────────────────────────────────────────────────────────── */
 function show(id) {
@@ -324,7 +326,6 @@ function showDash() {
   document.getElementById('btn-home').style.display='none';
   document.getElementById('btn-print').style.display='none';
   document.getElementById('btn-pall').style.display='inline-block';
-  if(_chart){_chart.destroy();_chart=null;}
   show('s-dash');
 }
 
@@ -332,8 +333,6 @@ function showDash() {
 function renderFiche(slug) {
   const c=DATA.consultants.find(x=>x.slug===slug);
   if(!c) return;
-  if(_chart){_chart.destroy();_chart=null;}
-
   const h=c, bc=c.is_bc;
   const s1lbl=bc?'FAV':'VSO', s2lbl=bc?'SUS':'VAO', s3lbl=bc?'DEF':'REF';
   const col1='#5DCAA5',col2='#EF9F27',col3='#F09595',colH='#D3D1C7',colO='#B5D4F4';
@@ -452,28 +451,29 @@ function renderFiche(slug) {
   });
   html+=`</tbody></table></div>`;
 
-  /* BLOC 2 */
-  html+=`<p class="bt">Bloc 2 — Évolution cumulative</p>
-  <div class="chart-wrap"><canvas id="b2chart"></canvas></div>`;
-
-  /* Close page 1 wrapper */
+  /* Close page 1 — only header + KPI cards + Bloc 1 on page 1 */
   html+='</div>';
 
-  /* ── PAGE 2 repeated header (print only) ── */
-  html+=`<div class="print-p2-header">
-    <div>
-      <p style="font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#999;margin:0">P17&amp;CO TRANCHE 2 — BILAN VISA</p>
-      <p style="font-size:18px;font-weight:700;margin:3px 0 0;letter-spacing:-.3px">${esc(c.display_name)}</p>
-      <p style="font-size:10px;color:#6b6b6b;margin:2px 0 0">${esc(c.role)} — ${c.has_merge?'GED + Rapports PDF':'GED AxeoBIM'} — S${String(c.week_num).padStart(2,'0')} ${c.data_date_str}</p>
-    </div>
-    <div style="text-align:right">
-      <p style="font-size:9px;color:#999;margin:0">Documents soumis</p>
-      <p style="font-size:28px;font-weight:800;color:#185FA5;margin:0;letter-spacing:-1px;line-height:1">${fmt(c.total)}</p>
-    </div>
-  </div>`;
-
-  /* ── PAGE 2 wrapper (Bloc 3) ── */
+  /* ── PAGE 2 wrapper: Bloc 2 (chart) + Bloc 3 ── */
   html+='<div class="print-p2">';
+
+  /* Page 2 mini-header — hidden on screen, shown in print */
+  html+='<div class="print-p2-header">';
+  html+='<div>';
+  html+='<p style="font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#999;margin:0">P17&amp;CO TRANCHE 2 \u2014 BILAN VISA</p>';
+  html+='<p style="font-size:18px;font-weight:700;margin:3px 0 0;letter-spacing:-.3px">'+esc(c.display_name)+'</p>';
+  html+='<p style="font-size:10px;color:#6b6b6b;margin:2px 0 0">'+esc(c.role)+' \u2014 '+(c.has_merge?'GED + Rapports PDF':'GED AxeoBIM')+' \u2014 S'+String(c.week_num).padStart(2,'0')+' '+c.data_date_str+'</p>';
+  html+='</div>';
+  html+='<div style="text-align:right">';
+  html+='<p style="font-size:9px;color:#999;margin:0">Documents soumis</p>';
+  html+='<p style="font-size:28px;font-weight:800;color:#185FA5;margin:0;letter-spacing:-1px;line-height:1">'+fmt(c.total)+'</p>';
+  html+='</div>';
+  html+='</div>';
+
+  /* BLOC 2 — SVG chart (full width, no canvas capture needed) */
+  const b2=c.bloc2||{};
+  html+='<p class="bt">Bloc 2 \u2014 \u00c9volution cumulative des visas</p>';
+  html+='<div class="bloc2-chart" style="margin-bottom:20px">'+renderBloc2Svg(b2)+'</div>';
 
   /* BLOC 3 */
   const b3=c.bloc3||{};
@@ -545,38 +545,6 @@ function renderFiche(slug) {
 
   /* INJECT */
   document.getElementById('fiche-inner').innerHTML=html;
-
-  /* CHART.JS BLOC 2 */
-  const b2=c.bloc2||{};
-  const ctx=document.getElementById('b2chart');
-  if(ctx&&b2.labels){
-    _chart=new Chart(ctx,{type:'bar',data:{labels:b2.labels,datasets:[
-      {label:s1lbl,data:b2.s1_series,backgroundColor:col1,stack:'v',order:2},
-      {label:s2lbl,data:b2.s2_series,backgroundColor:col2,stack:'v',order:2},
-      {label:s3lbl,data:b2.s3_series,backgroundColor:col3,stack:'v',order:2},
-      ...(b2.has_hm?[{label:'HM',data:b2.hm_series,backgroundColor:colH,stack:'v',order:2}]:[]),
-      {label:'En attente',data:b2.open_series,backgroundColor:colO,stack:'v',order:2},
-      {label:'Total',data:b2.totals,type:'line',borderColor:'#185FA5',borderWidth:2.5,
-       pointRadius:3,pointBackgroundColor:'#185FA5',fill:false,order:1,stack:''}
-    ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
-      plugins:{legend:{display:false}},
-      scales:{
-        x:{stacked:true,ticks:{font:{size:10},maxRotation:45},grid:{display:false}},
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}}
-      }}});
-    /* Capture chart as static image for reliable printing */
-    setTimeout(function(){
-      try{
-        var old=document.getElementById('b2chart-print');
-        if(old)old.remove();
-        var img=document.createElement('img');
-        img.id='b2chart-print';
-        img.src=ctx.toDataURL('image/png',1.0);
-        img.style.cssText='display:none;width:100%;height:150px;object-fit:contain';
-        ctx.parentNode.appendChild(img);
-      }catch(e){}
-    },200);
-  }
 
   /* HEALTH BARS */
   const hlth=document.getElementById('hlth-bars');
@@ -660,7 +628,65 @@ function printAll() {
   window.open('/print-all','_blank') || alert('Autorisez les popups pour imprimer toutes les fiches.');
 }
 
-/* Chart print image captured at render time — see setTimeout in renderFiche() */
+/* ── BLOC 2 SVG RENDERER ─────────────────────────────────────────── */
+function renderBloc2Svg(b2){
+  const labels=b2.labels||[],totals=b2.totals||[];
+  const s1d=b2.s1_series||[],s2d=b2.s2_series||[];
+  const s3d=b2.s3_series||[],hmd=b2.hm_series||[],opd=b2.open_series||[];
+  const hasHm=!!b2.has_hm;
+  const s1l=b2.s1||'VSO',s2l=b2.s2||'VAO',s3l=b2.s3||'REF';
+  const n=labels.length;
+  if(!n)return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block"></svg>';
+  const W=800,H=280,PL=46,PR=14,PT=14,PB=70,CW=W-PL-PR,CH=H-PT-PB;
+  const slotW=CW/n,barW=slotW*0.72,barOff=slotW*0.14;
+  const maxVal=Math.max(...totals)||1;
+  const mag=Math.pow(10,String(Math.ceil(maxVal)).length-1);
+  const niceMax=Math.ceil(maxVal/mag)*mag;
+  function fy(v){return PT+CH-(v/niceMax*CH);}
+  function bx(i){return PL+i*slotW+barOff;}
+  function bcx(i){return bx(i)+barW/2;}
+  const series=[
+    [s1d,'#5DCAA5',s1l],[s2d,'#EF9F27',s2l],[s3d,'#F09595',s3l]
+  ];
+  if(hasHm)series.push([hmd,'#D3D1C7','HM']);
+  series.push([opd,'#B5D4F4','En attente']);
+  const p=[];
+  p.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block">');
+  // Y-axis grid + labels
+  for(let t=0;t<=5;t++){
+    const v=niceMax*t/5,y=fy(v);
+    p.push('<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>');
+    p.push('<text x="'+(PL-4)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="#aaa">'+Math.round(v)+'</text>');
+  }
+  // Stacked bars
+  for(let i=0;i<n;i++){
+    let botY=PT+CH;
+    series.forEach(function(s){
+      const v=s[0][i]||0;
+      if(v<=0)return;
+      const segH=v/niceMax*CH,segY=botY-segH;
+      p.push('<rect x="'+bx(i).toFixed(1)+'" y="'+segY.toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+segH.toFixed(1)+'" fill="'+s[1]+'"/>');
+      botY=segY;
+    });
+  }
+  // Total line
+  const pts=[];
+  for(let i=0;i<n;i++)pts.push([bcx(i),fy(totals[i]||0)]);
+  if(pts.length>1){
+    const d='M'+pts.map(function(pt){return pt[0].toFixed(1)+','+pt[1].toFixed(1);}).join(' L');
+    p.push('<path d="'+d+'" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linejoin="round"/>');
+  }
+  pts.forEach(function(pt){p.push('<circle cx="'+pt[0].toFixed(1)+'" cy="'+pt[1].toFixed(1)+'" r="3.5" fill="#185FA5"/>');});
+  // X-axis labels (rotated 40deg)
+  const yLbl=PT+CH+8;
+  labels.forEach(function(lbl,i){
+    const cx=bcx(i);
+    const safe=String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    p.push('<text transform="translate('+cx.toFixed(1)+','+yLbl+') rotate(40)" font-size="10" fill="#777" text-anchor="start">'+safe+'</text>');
+  });
+  p.push('</svg>');
+  return p.join('\n');
+}
 
 /* ── UTILS ──────────────────────────────────────────────────────────── */
 function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')}
@@ -674,4 +700,4 @@ function healthEmoji(total,late){
 // Upload triggers fetch('/process'), then fetch('/fiche/<slug>') per consultant
 </script>
 </body>
-</html>
+</html>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
